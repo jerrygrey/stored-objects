@@ -90,6 +90,12 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLastReturnsNullWithoutMatch (  ): void {
+		
+		self::assertNull($this->objects()->where('number', 99)->last());
+		
+	}
+	
 	public function testSeeksFromStartAndEnd (  ): void {
 		
 		$objects = $this->objects()->order('number');
