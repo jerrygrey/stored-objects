@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace StoredObjects;
 
 use AllowDynamicProperties;
@@ -25,12 +27,12 @@ abstract class StoredObject {
 	const ALPHABET_WITHOUT_UPPERCASE = 'abcdefghijklmnopqrstuvwxyz1234567890';
 	const ALPHABET_WITH_UPPERCASE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
 	
-	public $id;
-	public $update;
+	public ?string $id = null;
+	public ?int $update = null;
 	
-	protected $ai;
-	protected $database;
-	protected $original = [];
+	protected ?int $ai = null;
+	protected ?DatabaseConnection $database = null;
+	protected ?array $original = [];
 	
 	public function __construct ( DatabaseConnection $database ) {
 		
@@ -66,7 +68,7 @@ abstract class StoredObject {
 		
 	}
 	
-	public function __isset ( $name ) {
+	public function __isset ( string $name ): bool {
 		
 		$this->__get($name);
 		
@@ -74,7 +76,7 @@ abstract class StoredObject {
 		
 	}
 	
-	public function __get ( $name ) {
+	public function __get ( string $name ): mixed {
 		
 		$object = $name.'_obj';
 		
@@ -112,13 +114,13 @@ abstract class StoredObject {
 		
 	}
 	
-	public function __toString (  ) {
+	public function __toString (  ): string {
 		
 		return static::SIBLING.'#'.$this->id;
 		
 	}
 	
-	public function __debugInfo (  ) {
+	public function __debugInfo (  ): array {
 		
 		$array = [];
 		
@@ -144,7 +146,7 @@ abstract class StoredObject {
 		
 	}
 	
-	public function store ( ?int $override = null ) {
+	public function store ( ?int $override = null ): void {
 		
 		if ($this->isDeleted()) return;
 		
@@ -242,7 +244,7 @@ abstract class StoredObject {
 		
 	}
 	
-	public function delete (  ) {
+	public function delete (  ): void {
 		
 		if ($this->isDeleted()) return;
 		
@@ -254,13 +256,13 @@ abstract class StoredObject {
 		
 	}
 	
-	protected function isDeleted (  ) {
+	protected function isDeleted (  ): bool {
 		
 		return empty($this->id);
 		
 	}
 	
-	protected function clear (  ) {
+	protected function clear (  ): void {
 		
 		$this->id = null;
 		
@@ -270,7 +272,7 @@ abstract class StoredObject {
 		
 	}
 	
-	protected function storeOriginal (  ) {
+	protected function storeOriginal (  ): void {
 		
 		foreach ($this as $name => $value) {
 			
@@ -312,7 +314,7 @@ abstract class StoredObject {
 		
 	}
 	
-	protected function createIdent ( bool $force = false ) {
+	protected function createIdent ( bool $force = false ): string {
 		
 		if (!$force and !empty($this->id) and !empty($this->ai)) {
 			return $this->id;
