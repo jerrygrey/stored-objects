@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Error;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -148,6 +149,20 @@ final class QueryValidationTest extends TestCase {
 			'backtick' => ['id`'],
 			'sql' => ['id` = 1 or 1 = 1 -- '],
 		];
+		
+	}
+	
+	#[TestWith(['_position'])]
+	#[TestWith(['_seek'])]
+	#[TestWith(['_count'])]
+	public function testStateCannotBeChanged ( string $property ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(Error::class);
+		$this->expectExceptionMessage($property);
+		
+		$query->$property = 1;
 		
 	}
 	

@@ -32,11 +32,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	protected bool $_loaded = false;
 	
-	public int $_position = 0;
+	protected int $_position = 0;
 	
-	public int $_seek = 0;
+	protected int $_seek = 0;
 	
-	public int|false $_count = false;
+	protected int|false $_count = false;
 	
 	protected array $_where = [ 'sql' => [], 'data' => [] ];
 	
