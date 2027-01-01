@@ -105,7 +105,7 @@ class DatabaseStatement extends PDOStatement {
 	
 	public function getIterator (  ): Iterator {
 		
-		$rows = parent::getIterator();
+		$rows = $this->guard('statement', fn (  ) => parent::getIterator());
 		
 		while ($this->guard('statement', fn (  ) => $rows->valid())) {
 			

@@ -13,7 +13,7 @@ class DatabaseConnection extends PDO {
 	
 	use GuardsDatabase;
 	
-	const DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db';
+	const DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db;charset=utf8mb4';
 	
 	const OPTIONS = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
@@ -96,6 +96,10 @@ class DatabaseConnection extends PDO {
 				
 				if ($value === false) {
 					$value = '0';
+				}
+				
+				if (is_float($value) and is_finite($value)) {
+					$value = json_encode($value, JSON_THROW_ON_ERROR);
 				}
 				
 				$stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);

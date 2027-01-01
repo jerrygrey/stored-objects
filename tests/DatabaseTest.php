@@ -24,7 +24,11 @@ final class DatabaseTest extends TestCase {
 	
 	private DatabaseConnection $database;
 	
+	private int $requestTime;
+	
 	protected function setUp (  ): void {
+		
+		$this->requestTime = $_SERVER['REQUEST_TIME'];
 		
 		$this->database = new DatabaseConnection();
 		
@@ -46,6 +50,12 @@ final class DatabaseTest extends TestCase {
 			insert into `test_objects` (`id`, `update`, `number`, `string`)
 			values ('a', 1, 1, 'one'), ('b', 1, 2, 'two'), ('c', 1, 3, null)
 			SQL);
+		
+	}
+	
+	protected function tearDown (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = $this->requestTime;
 		
 	}
 	
@@ -549,6 +559,38 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLimitOfZeroFindsNothing (  ): void {
+		
+		self::assertSame([], $this->numbers($this->objects()->limit(0)));
+		
+	}
+	
+	public function testLimitOfZeroCountsNothing (  ): void {
+		
+		self::assertSame(0, $this->objects()->limit(0)->count());
+		
+	}
+	
+	public function testFirstReturnsNullWithLimitOfZero (  ): void {
+		
+		self::assertNull($this->objects()->limit(0)->first());
+		
+	}
+	
+	public function testLastReturnsNullWithLimitOfZero (  ): void {
+		
+		self::assertNull($this->objects()->limit(0)->last());
+		
+	}
+	
+	public function testLimitOfZeroDeletesNothing (  ): void {
+		
+		$this->objects()->limit(0)->delete();
+		
+		self::assertCount(3, $this->objects());
+		
+	}
+	
 	public function testFirstRespectsOffset (  ): void {
 		
 		self::assertSame(2, $this->objects()->order('number')->limit(2, 1)->first()->number);
@@ -590,6 +632,62 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLoadingRowWithoutIdAddsNoRow (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$this->objects()->where('number', 1)->one();
+		
+		self::assertCount(3, $this->objects());
+		
+	}
+	
+	public function testLoadingRowWithoutIdSavesItsToken (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		
+		self::assertSame(TestObject::encodeToken(1, TestObject::ALPHABET_WITHOUT_UPPERCASE), $object->id);
+		self::assertSame(1, $this->row($object->id)['number']);
+		
+	}
+	
+	public function testStoresChangeToRowLoadedWithoutId (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertSame('changed', $this->row($object->id)['string']);
+		
+	}
+	
+	public function testCreatesObjectWithOwnId (  ): void {
+		
+		$this->createObjectWithOwnId();
+		
+		self::assertSame(4, $this->row('own')['ai']);
+		
+	}
+	
+	public function testDuplicateOwnIdAddsNoRow (  ): void {
+		
+		$this->database->query('alter table `test_objects` add unique key (`id`(32))');
+		$this->createObjectWithOwnId();
+		$this->expectErrorLog();
+		
+		try {
+			$this->createObjectWithOwnId();
+			self::fail('Expected the duplicate to be rejected');
+		} catch (DatabaseException) {
+			self::assertCount(4, $this->objects());
+		}
+		
+	}
+	
 	public function testStoresRelationsArraysAndStorage (  ): void {
 		
 		$object = $this->object('a');
@@ -620,6 +718,84 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresNullInReference (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#b' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->object = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		self::assertNull($object->object);
+		
+	}
+	
+	public function testStoresNullInReferenceAfterStoringIt (  ): void {
+		
+		$object = $this->object('a');
+		$object->object = $this->object('b');
+		$object->store();
+		
+		$object->object = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		
+	}
+	
+	public function testStoresReferenceAfterNull (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#b' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->object = null;
+		$object->store();
+		
+		$object->object = $this->object('c');
+		$object->store();
+		
+		self::assertSame('test_objects#c', $this->row('a')['object_obj']);
+		
+	}
+	
+	public function testReadingMissingReferenceKeepsIt (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#missing' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		self::assertNull($object->object);
+		$object->store();
+		
+		self::assertSame('test_objects#missing', $this->row('a')['object_obj']);
+		
+	}
+	
+	public function testStoresNullInArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"value\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['array_arr']);
+		self::assertSame([], $object->array);
+		
+	}
+	
+	public function testStoresNullInsteadOfOldArray (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->tags = null;
+		$object->store();
+		
+		self::assertSame([], $this->object('a')->tags);
+		
+	}
+	
 	public function testStoresFalseInNumberColumn (  ): void {
 		
 		$object = $this->object('a');
@@ -627,6 +803,37 @@ final class DatabaseTest extends TestCase {
 		$object->store();
 		
 		self::assertSame(0, $this->row('a')['number']);
+		
+	}
+	
+	public function testStoresFloatWithFullPrecision (  ): void {
+		
+		$this->database->query('alter table `test_objects` add `ratio` double');
+		
+		$object = $this->object('a');
+		$object->ratio = 0.12345678901234567;
+		$object->store();
+		
+		self::assertSame(0.12345678901234567, $this->row('a')['ratio']);
+		
+	}
+	
+	public function testFindsFloatWithFullPrecision (  ): void {
+		
+		$this->database->query('alter table `test_objects` add `ratio` double');
+		$this->database->query("update `test_objects` set `ratio` = 0.12345678901234567 where `id` = 'a'");
+		
+		self::assertSame([1], $this->numbers($this->objects()->where('ratio', 0.12345678901234567)));
+		
+	}
+	
+	public function testStoresWholeFloatInTextColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = 5.0;
+		$object->store();
+		
+		self::assertSame('5', $this->row('a')['string']);
 		
 	}
 	
@@ -825,6 +1032,44 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testRemovesUnsetExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'removed';
+		$object->other = 'kept';
+		$object->store();
+		
+		unset($object->extra);
+		$object->store();
+		
+		self::assertSame('{"other":"kept"}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testRemovesUnsetExtraPropertyAfterReload (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'removed';
+		$object->store();
+		
+		$object = $this->object('a');
+		unset($object->extra);
+		$object->store();
+		
+		self::assertNull($this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testKeepsExtraPropertySetToNull (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = null;
+		$object->store();
+		
+		self::assertSame('{"extra":null}', $this->row('a')['storage_arr']);
+		
+	}
+	
 	public function testReadsOldValueWhileColumnIsEmpty (  ): void {
 		
 		$this->addColumnsForOldValues();
@@ -1011,6 +1256,28 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoreUsesCurrentTime (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = TestObject::TIMESTAMP_WASTE_DISPOSAL + 50;
+		$time = time();
+		
+		$object = $this->object('a');
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertGreaterThanOrEqual($time, $object->update);
+		
+	}
+	
+	public function testNewObjectUsesCurrentTime (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = TestObject::TIMESTAMP_WASTE_DISPOSAL + 50;
+		$time = time();
+		
+		self::assertGreaterThanOrEqual($time, new TestObject($this->database)->update);
+		
+	}
+	
 	public function testStoreWithoutChangesKeepsUpdateTime (  ): void {
 		
 		$this->object('a')->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 50);
@@ -1126,6 +1393,18 @@ final class DatabaseTest extends TestCase {
 		$this->expectErrorLog();
 		
 		$this->database->query('select 1; select 2');
+		
+	}
+	
+	private function createObjectWithOwnId (  ): StoredObject {
+		
+		return new class ($this->database) extends StoredObject {
+			
+			protected const TABLE_NAME = 'test_objects';
+			
+			public ?string $id = 'own';
+			
+		};
 		
 	}
 	

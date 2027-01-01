@@ -26,7 +26,7 @@ Then run `composer install`.
 
 ## Connecting
 
-The connection settings come from `php.ini`. The database must be named `db`.
+The connection settings come from `php.ini`. The database must be named `db`. The connection always uses `utf8mb4`.
 
 ```ini
 mysqli.default_host = localhost
@@ -74,7 +74,7 @@ create table `posts` (
 
 | Column | Purpose |
 | --- | --- |
-| `id`, `ai`, `update` | Required. The library fills them in: a short text ID, the row number and the time of the last change. |
+| `id`, `ai`, `update` | Required. The library fills them in: a short text ID, the row number and the time of the last change. The ID can't be changed. |
 | `*_obj` | A reference to another object. `author_obj` becomes `$post->author`. |
 | `*_arr` | An array, saved as JSON. `tags_arr` becomes `$post->tags`. |
 | `storage_arr` | Optional. Holds [extra properties](#extra-properties). |
@@ -170,6 +170,8 @@ echo $post->author->name; // Ada
 echo $post->tags[1];      // sql
 ```
 
+Set a reference or array to `null` to clear it.
+
 ### Extra properties
 
 With a `storage_arr` column, you can set properties that have no column of their own. They can hold arrays, but not other stored objects.
@@ -180,6 +182,8 @@ $user->store();
 
 echo users($database)->where('name', 'Ada')->one()->nickname; // Countess
 ```
+
+Use `unset($user->nickname)` to remove one.
 
 `where()` can't search extra properties. If you add a column for one later, existing values are used until the column has its own. Each value moves into its column the next time its object is changed and stored.
 
@@ -213,7 +217,7 @@ echo count($adults);
 | `and()`, `or()`, `xor()` | Add a condition |
 | `group('age')` | Groups by a column |
 | `order('age', 'desc')` | Sorts by one column, `asc` by default |
-| `limit(10, 20)` | Returns 10 rows, after skipping 20 |
+| `limit(10, 20)` | Returns 10 rows, after skipping 20. `limit(0)` returns none |
 | `one()`, `first()`, `last()` | One object, or null without a match |
 | `count()` | The number of rows, within the limit |
 | `seek(2)`, `seek(-1)` | Moves to a position, counted from the start or the end |
@@ -223,6 +227,7 @@ A condition takes a column and a value, with an optional operator between them:
 - `=`, `<`, `>`, `<=`, `>=`, `&`, `|` and `^` work as in SQL.
 - `~` means `like`, as in `where('name', '~', 'A%')`.
 - `!=` and `!~` exclude matches.
+- `null` works only with `=` and `!=`.
 
 To search by reference, pass the object: `posts($database)->where('author', $user)`.
 
@@ -248,7 +253,7 @@ try {
 
 If `store()` fails, the object tries again when it is destroyed, so the exception can be thrown a second time.
 
-Invalid column names, operators and sort directions throw an `InvalidArgumentException`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
+Invalid column names, operators and sort directions, and conditions without a value, throw an `InvalidArgumentException`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
 
 ## Tests
 

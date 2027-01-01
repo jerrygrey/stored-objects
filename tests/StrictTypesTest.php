@@ -45,13 +45,14 @@ final class StrictTypesTest extends TestCase {
 		
 	}
 	
-	public function testIdRejectsInteger (  ): void {
+	public function testIdCannotBeChanged (  ): void {
 		
 		$object = $this->createObject();
 		
-		$this->expectException(TypeError::class);
+		$this->expectException(Error::class);
+		$this->expectExceptionMessage('Cannot modify protected(set) property');
 		
-		$object->id = 1;
+		$object->id = 'b';
 		
 	}
 	

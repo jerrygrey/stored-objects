@@ -416,6 +416,21 @@ final class ErrorHandlingTest extends TestCase {
 	}
 	
 	#[Group('database')]
+	public function testLoopFailureOnFirstRowIsGeneric (  ): void {
+		
+		$database = new DatabaseConnection();
+		$database->setAttribute(Mysql::ATTR_USE_BUFFERED_QUERY, false);
+		$statement = $database->query(
+			'select (select 1 union select `ordinal_position` + 1) from `information_schema`.`columns`'
+		);
+		
+		$this->expectException(DatabaseException::class);
+		
+		foreach ($statement as $row);
+		
+	}
+	
+	#[Group('database')]
 	public function testBindParamUsesLaterValue (  ): void {
 		
 		$statement = (new DatabaseConnection())->prepare('select ?');
