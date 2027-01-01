@@ -152,6 +152,69 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	#[TestWith([2, 0, 2])]
+	#[TestWith([2, 2, 1])]
+	#[TestWith([5, 0, 3])]
+	public function testCountRespectsLimit ( int $limit, int $offset, int $count ): void {
+		
+		self::assertSame($count, $this->objects()->limit($limit, $offset)->count());
+		
+	}
+	
+	public function testCountRespectsLimitSetAfterwards (  ): void {
+		
+		$objects = $this->objects();
+		$objects->count();
+		
+		self::assertSame(2, $objects->limit(2)->count());
+		
+	}
+	
+	public function testCountsGroups (  ): void {
+		
+		$this->database->query("update `test_objects` set `string` = 'one' where `id` = 'b'");
+		$this->database->query("update `test_objects` set `string` = 'two' where `id` = 'c'");
+		$this->database->query("insert into `test_objects` (`id`, `update`, `string`) values ('d', 1, 'three')");
+		
+		self::assertSame(3, $this->objects()->group('string')->count());
+		
+	}
+	
+	#[TestWith([2, 0, 2])]
+	#[TestWith([2, 1, 3])]
+	#[TestWith([5, 1, 3])]
+	public function testLastRespectsLimit ( int $limit, int $offset, int $number ): void {
+		
+		self::assertSame($number, $this->objects()->order('number')->limit($limit, $offset)->last()->number);
+		
+	}
+	
+	public function testFirstRespectsOffset (  ): void {
+		
+		self::assertSame(2, $this->objects()->order('number')->limit(2, 1)->first()->number);
+		
+	}
+	
+	public function testFirstKeepsEarlierCount (  ): void {
+		
+		$objects = $this->objects();
+		$objects->count();
+		$objects->first();
+		
+		self::assertSame(3, $objects->count());
+		
+	}
+	
+	public function testSeekRespectsLimit (  ): void {
+		
+		$objects = $this->objects()->limit(2);
+		
+		$this->expectException(OutOfBoundsException::class);
+		
+		$objects->seek(2);
+		
+	}
+	
 	public function testCreatesObject (  ): void {
 		
 		$object = new TestObject($this->database);
