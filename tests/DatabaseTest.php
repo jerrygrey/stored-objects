@@ -620,6 +620,60 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresFalseInNumberColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->number = false;
+		$object->store();
+		
+		self::assertSame(0, $this->row('a')['number']);
+		
+	}
+	
+	public function testStoresTrueInNumberColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->number = true;
+		$object->store();
+		
+		self::assertSame(1, $this->row('a')['number']);
+		
+	}
+	
+	public function testStoresFalseInTextColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = false;
+		$object->store();
+		
+		self::assertSame('0', $this->row('a')['string']);
+		
+	}
+	
+	public function testFindsFalseInNumberColumn (  ): void {
+		
+		$this->database->query("update `test_objects` set `number` = 0 where `id` = 'a'");
+		
+		self::assertSame([0], $this->numbers($this->objects()->where('number', false)));
+		
+	}
+	
+	public function testFindsFalseInTextColumn (  ): void {
+		
+		$this->database->query("update `test_objects` set `string` = '0' where `id` = 'a'");
+		
+		self::assertSame([1], $this->numbers($this->objects()->where('string', false)));
+		
+	}
+	
+	public function testFalseDoesNotMatchEmptyText (  ): void {
+		
+		$this->database->query("update `test_objects` set `string` = '' where `id` = 'a'");
+		
+		self::assertSame([], $this->numbers($this->objects()->where('string', false)));
+		
+	}
+	
 	public function testStoresEmptyArrayAsNull (  ): void {
 		
 		$object = $this->object('a');
@@ -816,6 +870,15 @@ final class DatabaseTest extends TestCase {
 		$this->object('a')->store();
 		
 		self::assertSame($row, $this->row('a'));
+		
+	}
+	
+	public function testReadsOldFalseWhileColumnIsEmpty (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"flag\":false}' where `id` = 'a'");
+		$this->database->query('alter table `test_objects` add `flag` tinyint');
+		
+		self::assertFalse($this->object('a')->flag);
 		
 	}
 	
