@@ -102,13 +102,7 @@ abstract class StoredObject {
 		
 		if (array_key_exists($array, $this->original)) {
 			
-			$this->$name = json_decode(
-				$this->original[$array] ?? '[]', true
-			);
-			
-			if (!is_array($this->$name)) {
-				$this->$name = [];
-			}
+			$this->$name = $this->decodeArray($this->original[$array]);
 			
 			return $this->$name;
 			
@@ -270,7 +264,7 @@ abstract class StoredObject {
 		
 		$original = $this->original;
 		
-		$storage = json_decode($original['storage_arr'] ?? '[]', true) ?? [];
+		$storage = $this->decodeArray($original['storage_arr'] ?? null);
 		
 		$old = $this->findOldValues($storage);
 		
@@ -311,9 +305,15 @@ abstract class StoredObject {
 				continue;
 			}
 			
+			$array = is_array($value) ? $value : null;
+			
 			[ $column, $value ] = $this->convertToColumn($name, $value);
 			
 			if (($original[$column] ?? null) === $value) {
+				continue;
+			}
+			
+			if ($array !== null and $this->decodeArray($original[$column] ?? null) === $array) {
 				continue;
 			}
 			
@@ -336,6 +336,14 @@ abstract class StoredObject {
 		}
 		
 		return [ $keys, $data ];
+		
+	}
+	
+	private function decodeArray ( ?string $json ): array {
+		
+		$array = json_decode($json ?? '[]', true);
+		
+		return is_array($array) ? $array : [];
 		
 	}
 	
