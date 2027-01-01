@@ -549,6 +549,38 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLimitOfZeroFindsNothing (  ): void {
+		
+		self::assertSame([], $this->numbers($this->objects()->limit(0)));
+		
+	}
+	
+	public function testLimitOfZeroCountsNothing (  ): void {
+		
+		self::assertSame(0, $this->objects()->limit(0)->count());
+		
+	}
+	
+	public function testFirstReturnsNullWithLimitOfZero (  ): void {
+		
+		self::assertNull($this->objects()->limit(0)->first());
+		
+	}
+	
+	public function testLastReturnsNullWithLimitOfZero (  ): void {
+		
+		self::assertNull($this->objects()->limit(0)->last());
+		
+	}
+	
+	public function testLimitOfZeroDeletesNothing (  ): void {
+		
+		$this->objects()->limit(0)->delete();
+		
+		self::assertCount(3, $this->objects());
+		
+	}
+	
 	public function testFirstRespectsOffset (  ): void {
 		
 		self::assertSame(2, $this->objects()->order('number')->limit(2, 1)->first()->number);

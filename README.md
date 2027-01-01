@@ -213,7 +213,7 @@ echo count($adults);
 | `and()`, `or()`, `xor()` | Add a condition |
 | `group('age')` | Groups by a column |
 | `order('age', 'desc')` | Sorts by one column, `asc` by default |
-| `limit(10, 20)` | Returns 10 rows, after skipping 20 |
+| `limit(10, 20)` | Returns 10 rows, after skipping 20. `limit(0)` returns none |
 | `one()`, `first()`, `last()` | One object, or null without a match |
 | `count()` | The number of rows, within the limit |
 | `seek(2)`, `seek(-1)` | Moves to a position, counted from the start or the end |

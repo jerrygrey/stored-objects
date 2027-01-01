@@ -44,7 +44,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	protected array $_order = [ 'by' => null, 'order' => 'asc' ];
 	
-	protected array $_limit = [ 'count' => 0, 'offset' => 0 ];
+	protected array $_limit = [ 'count' => null, 'offset' => 0 ];
 	
 	public function __construct ( DatabaseConnection $database_connection ) {
 		
@@ -276,9 +276,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$limit = $this->_limit;
 		
-		$offset = !empty($limit['count']) ? $limit['offset'] : 0;
+		if ($limit['count'] === 0) {
+			return null;
+		}
 		
-		$this->_limit = [ 'count' => 1, 'offset' => $offset + $index ];
+		$this->_limit = [ 'count' => 1, 'offset' => $limit['offset'] + $index ];
 		
 		try {
 			$row = $this->executeSql('select')->fetch(PDO::FETCH_ASSOC);
@@ -415,7 +417,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			$sql .= sprintf(static::SQL_ORDER_BY, $this->_order['by'], $this->_order['order']);
 		}
 		
-		if (!empty($this->_limit['count'])) {
+		if ($this->_limit['count'] !== null) {
 			$sql .= sprintf(static::SQL_LIMIT, $this->_limit['offset'], $this->_limit['count']);
 		}
 		
