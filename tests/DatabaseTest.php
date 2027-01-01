@@ -155,6 +155,98 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresEmptyArrayAsNull (  ): void {
+		
+		$object = $this->object('a');
+		$object->array = ['value'];
+		$object->store();
+		
+		$object->array = [];
+		$object->store();
+		
+		self::assertNull($this->row('a')['array_arr']);
+		
+	}
+	
+	public function testStoresChangedExtraPropertyAfterReload (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'first';
+		$object->store();
+		
+		$object = $this->object('a');
+		$object->extra = 'second';
+		$object->store();
+		
+		self::assertSame('{"extra":"second"}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testStoresValueChangedBack (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = 'changed';
+		$object->store();
+		
+		$object->string = 'one';
+		$object->store();
+		
+		self::assertSame('one', $this->row('a')['string']);
+		
+	}
+	
+	public function testStoreWithoutChangesKeepsUpdateTime (  ): void {
+		
+		$this->object('a')->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 50);
+		
+		self::assertSame(1, $this->row('a')['update']);
+		
+	}
+	
+	public function testStoreUsesGivenUpdateTime (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = 'changed';
+		$object->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 50);
+		
+		self::assertSame(50, $this->row('a')['update']);
+		
+	}
+	
+	public function testFindsByRelation (  ): void {
+		
+		$object = $this->object('a');
+		$object->object = $this->object('b');
+		$object->store();
+		
+		self::assertSame([1], $this->numbers($this->objects()->where('object', $this->object('b'))));
+		
+	}
+	
+	public function testFindsByUpdateTime (  ): void {
+		
+		$this->database->query("update `test_objects` set `update` = 50 where `id` = 'b'");
+		
+		$objects = $this->objects()->where('update', '>', TestObject::TIMESTAMP_WASTE_DISPOSAL + 10);
+		
+		self::assertSame([2], $this->numbers($objects));
+		
+	}
+	
+	public function testFindsMissingUpdateTime (  ): void {
+		
+		$this->database->query("update `test_objects` set `update` = null where `id` = 'b'");
+		
+		self::assertSame([2], $this->numbers($this->objects()->where('update', null)));
+		
+	}
+	
+	public function testFindsValuesThatAreNotNull (  ): void {
+		
+		self::assertSame([1, 2], $this->numbers($this->objects()->where('string', '!=', null)->order('number')));
+		
+	}
+	
 	public function testStoresChangesMadeWhileIterating (  ): void {
 		
 		foreach ($this->objects() as $object) {
