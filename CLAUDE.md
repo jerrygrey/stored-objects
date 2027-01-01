@@ -104,3 +104,4 @@ This file contains a growing ruleset that improves over time. **At session start
 4. [TOOL] Always write tests with PHPUnit and run `vendor/bin/phpunit` after code changes, never hand-written test scripts - user preference.
 5. [CODE] Always write readable tests: one behaviour per test with plain values as test data, never closures packed into data providers - because the user found them hard to read.
 6. [ARCH] Always use namespaces and PascalCase names for library classes, moved in one dedicated rename PR - because the user chose to modernise naming despite breaking existing callers.
+7. [CODE] Always format PHP like `stored-objects.php`: opening brace on the same line as the class or function, `name (  )` spacing, tabs, and a blank line inside the braces - never put the opening brace on its own line, because the user wants one style everywhere.
