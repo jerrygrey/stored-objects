@@ -2,7 +2,7 @@
 Read this entire file before starting any task.
 
 ## Tech Stack
-- PHP with PHP Data Objects (PDO)
+- PHP with PHP Data Objects (PDO) and Sqids-PHP
 - GitHub Actions for CI
 
 ## Scope & Planning
