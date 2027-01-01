@@ -99,3 +99,7 @@ This file contains a growing ruleset that improves over time. **At session start
 ## Learned Rules
 <!-- New rules are appended below this line. Do not edit above this section. -->
 1. [CODE] Always keep `__debugInfo()` in `stored_object` active, never remove it as dead code - because the user wants it available for debugging.
+2. [PROCESS] Always commit test files in `tests/` with a code change, and confirm they fail without it - because the user wants tests that catch the issue, not throwaway checks.
+3. [CODE] Always apply modern PHP best practices to new and changed code, even where older code does otherwise - because this is an old codebase being modernised.
+4. [TOOL] Always write tests with PHPUnit and run `vendor/bin/phpunit` after code changes, never hand-written test scripts - user preference.
+5. [CODE] Always write readable tests: one behaviour per test with plain values as test data, never closures packed into data providers - because the user found them hard to read.

@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests;
+
+use database_connection;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
+use PHPUnit\Framework\TestCase;
+use stored_objects;
+
+#[CoversClass(stored_objects::class)]
+final class QueryValidationTest extends TestCase
+{
+    #[TestWith(['desc; drop'])]
+    #[TestWith(['DESC'])]
+    #[TestWith([''])]
+    public function testOrderRejectsInvalidDirection(string $direction): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid order direction');
+
+        $query->order('id', $direction);
+    }
+
+    #[TestWith(['= 1 or 1 ='])]
+    #[TestWith(['like'])]
+    public function testWhereRejectsInvalidOperator(string $operator): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid operator');
+
+        $query->where('id', $operator, 1);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testOrderRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->order($column);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testGroupRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->group($column);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testWhereRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->where($column, 1);
+    }
+
+    #[TestWith(['and'])]
+    #[TestWith(['or'])]
+    #[TestWith(['xor'])]
+    public function testJoinersRejectInvalidColumn(string $joiner): void
+    {
+        $query = $this->createQuery()->where('id', 1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->$joiner('id` = 1 -- ', 1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function invalidColumns(): array
+    {
+        return [
+            'empty' => [''],
+            'space' => ['first name'],
+            'dot' => ['table.id'],
+            'newline' => ["id\n"],
+            'backtick' => ['id`'],
+            'sql' => ['id` = 1 or 1 = 1 -- '],
+        ];
+    }
+
+    #[DataProvider('allowedOperators')]
+    public function testAcceptsAllowedOperator(string $operator, string $condition): void
+    {
+        $query = $this->createQuery()->where('a', $operator, 1);
+
+        self::assertSame("select * from `test_objects` {$condition}", (string) $query);
+    }
+
+    /** @return array<string, array{string, string}> */
+    public static function allowedOperators(): array
+    {
+        return [
+            'equal' => ['=', 'where `a` = ?'],
+            'not equal' => ['!=', 'where not `a` = ?'],
+            'like' => ['~', 'where `a` like ?'],
+            'not like' => ['!~', 'where not `a` like ?'],
+            'less than' => ['<', 'where `a` < ?'],
+            'greater than' => ['>', 'where `a` > ?'],
+            'less than or equal' => ['<=', 'where `a` <= ?'],
+            'greater than or equal' => ['>=', 'where `a` >= ?'],
+            'bitwise and' => ['&', 'where `a` & ?'],
+            'bitwise or' => ['|', 'where `a` | ?'],
+            'bitwise xor' => ['^', 'where `a` ^ ?'],
+        ];
+    }
+
+    public function testBuildsCombinedQuery(): void
+    {
+        $query = $this->createQuery()
+            ->where('a', 1)
+            ->and('b_2', '!~', 'x%')
+            ->or('c', '>=', 3)
+            ->xor('d', null)
+            ->group('e')
+            ->order('id', 'desc')
+            ->limit(5, 10);
+
+        self::assertSame(
+            'select * from `test_objects` where `a` = ? and not `b_2` like ? or `c` >= ? xor `d` is null'
+            . ' group by `e` order by `id` desc limit 10,5',
+            (string) $query,
+        );
+    }
+
+    private function createQuery(): stored_objects
+    {
+        return new class ($this->createStub(database_connection::class)) extends stored_objects {
+            protected const table_name = 'test_objects';
+        };
+    }
+}
