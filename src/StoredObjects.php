@@ -30,6 +30,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		'result' => null
 	];
 	
+	protected bool $_loaded = false;
+	
 	public int $_position = 0;
 	
 	public int $_seek = 0;
@@ -60,7 +62,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_group[] = '`'.$this->validateIdentifier($group).'`';
 		
-		$this->_count = false;
+		$this->resetResult();
 		
 		return $this;
 		
@@ -102,6 +104,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_order['order'] = $order;
 		
+		$this->resetResult();
+		
 		return $this;
 		
 	}
@@ -112,7 +116,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_limit['offset'] = $offset;
 		
-		$this->_count = false;
+		$this->resetResult();
 		
 		return $this;
 		
@@ -142,13 +146,9 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function first (  ): ?StoredObject {
 		
-		if ($this->_db['result'] === null) {
+		if (!$this->_loaded) {
 			
-			$this->limitToRow(0);
-			
-			$this->rewind();
-			
-			return $this->current();
+			return $this->loadRow(0);
 			
 		}
 		
@@ -158,7 +158,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function last (  ): ?StoredObject {
 		
-		if ($this->_db['result'] === null) {
+		if (!$this->_loaded) {
 			
 			$count = $this->count();
 			
@@ -166,11 +166,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 				return null;
 			}
 			
-			$this->limitToRow($count-1);
-			
-			$this->rewind();
-			
-			return $this->current();
+			return $this->loadRow($count-1);
 			
 		}
 		
@@ -186,7 +182,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			
 		}
 		
-		if ($this->_db['result'] === null) {
+		if (!$this->_loaded) {
 			
 			$this->_count = (int)$this->executeSql('count')->fetchColumn();
 			
@@ -212,9 +208,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			
 		}
 		
-		if ($this->_db['result'] === null) {
+		if (!$this->_loaded) {
 			
 			$this->_db['result'] = $this->executeSql('select')->fetchAll(PDO::FETCH_ASSOC);
+			
+			$this->_loaded = true;
 			
 		}
 		
@@ -254,11 +252,29 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function limitToRow ( int $index ): void {
+	private function resetResult (  ): void {
 		
-		$offset = !empty($this->_limit['count']) ? $this->_limit['offset'] : 0;
+		$this->_loaded = false;
+		
+		$this->_count = false;
+		
+	}
+	
+	private function loadRow ( int $index ): ?StoredObject {
+		
+		$limit = $this->_limit;
+		
+		$offset = !empty($limit['count']) ? $limit['offset'] : 0;
 		
 		$this->_limit = [ 'count' => 1, 'offset' => $offset + $index ];
+		
+		try {
+			$this->rewind();
+		} finally {
+			$this->_limit = $limit;
+		}
+		
+		return $this->current();
 		
 	}
 	
@@ -288,7 +304,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			throw new InvalidArgumentException('Invalid joiner');
 		}
 		
-		$this->_count = false;
+		$this->resetResult();
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		

@@ -58,6 +58,153 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testWhereAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects();
+		$objects->rewind();
+		$objects->where('number', 1);
+		
+		self::assertSame([1], $this->numbers($objects));
+		
+	}
+	
+	public function testAndAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects()->where('number', '>', 1);
+		$objects->rewind();
+		$objects->and('number', 3);
+		
+		self::assertSame([3], $this->numbers($objects));
+		
+	}
+	
+	public function testOrAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects()->where('number', 1)->order('number');
+		$objects->rewind();
+		$objects->or('number', 2);
+		
+		self::assertSame([1, 2], $this->numbers($objects));
+		
+	}
+	
+	public function testXorAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects()->where('number', '>', 1);
+		$objects->rewind();
+		$objects->xor('number', 2);
+		
+		self::assertSame([3], $this->numbers($objects));
+		
+	}
+	
+	public function testGroupAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects();
+		$objects->rewind();
+		$objects->group('update');
+		
+		self::assertCount(1, $this->numbers($objects));
+		
+	}
+	
+	public function testOrderAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->rewind();
+		$objects->order('number', 'desc');
+		
+		self::assertSame([3, 2, 1], $this->numbers($objects));
+		
+	}
+	
+	public function testLimitAppliesAfterLoading (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->rewind();
+		$objects->limit(2);
+		
+		self::assertSame([1, 2], $this->numbers($objects));
+		
+	}
+	
+	public function testCountRespectsWhereAfterLoading (  ): void {
+		
+		$objects = $this->objects();
+		$objects->rewind();
+		$objects->where('number', 1);
+		
+		self::assertSame(1, $objects->count());
+		
+	}
+	
+	public function testFirstRespectsWhereAfterLoading (  ): void {
+		
+		$objects = $this->objects();
+		$objects->rewind();
+		$objects->where('number', 2);
+		
+		self::assertSame(2, $objects->first()->number);
+		
+	}
+	
+	public function testLastRespectsWhereAfterLoading (  ): void {
+		
+		$objects = $this->objects();
+		$objects->rewind();
+		$objects->where('number', 2);
+		
+		self::assertSame(2, $objects->last()->number);
+		
+	}
+	
+	public function testWhereAfterFirstFindsAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->first();
+		$objects->where('number', '>', 1);
+		
+		self::assertSame([2, 3], $this->numbers($objects));
+		
+	}
+	
+	public function testWhereAfterLastFindsAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->last();
+		$objects->where('number', '>', 1);
+		
+		self::assertSame([2, 3], $this->numbers($objects));
+		
+	}
+	
+	public function testWhereAfterFirstKeepsLimit (  ): void {
+		
+		$objects = $this->objects()->order('number')->limit(2);
+		$objects->first();
+		$objects->where('number', '>', 0);
+		
+		self::assertSame([1, 2], $this->numbers($objects));
+		
+	}
+	
+	public function testRunningLoopKeepsItsRows (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$numbers = [];
+		
+		foreach ($objects as $object) {
+			
+			$numbers[] = $object->number;
+			
+			$objects->where('number', 1);
+			
+		}
+		
+		self::assertSame([1, 2, 3], $numbers);
+		
+	}
+	
 	public function testFindsNullValues (  ): void {
 		
 		self::assertSame([3], $this->numbers($this->objects()->where('string', null)->and('number', 3)));
