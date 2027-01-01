@@ -195,6 +195,8 @@ $post->delete();
 users($database)->where('age', '<', 18)->delete(); // Deletes every match
 ```
 
+A collection deletes its matches with one query. If your class has its own `delete()`, it is called for each object instead.
+
 ## Finding objects
 
 ```php

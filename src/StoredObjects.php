@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use OutOfBoundsException;
 use PDO;
 use PDOStatement;
+use ReflectionMethod;
 use SeekableIterator;
 
 abstract class StoredObjects implements SeekableIterator,Countable {
@@ -20,6 +21,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	const SQL_SELECT = 'select %s from `%s` ';
 	const SQL_COUNT = 'select count(*) from (%s) as `counted`';
+	const string SQL_DELETE = 'delete from `%s` where `ai` in (select `ai` from (%s) as `deleted`)';
 	const SQL_WHERE = '%s `%s` %s %s';
 	const SQL_GROUP_BY = ' group by %s';
 	const SQL_ORDER_BY = ' order by `%s` %s';
@@ -244,11 +246,28 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function delete (  ): void {
 		
-		foreach ($this as $object) {
+		if ($this->hasCustomDelete()) {
 			
-			$object->delete();
+			foreach ($this as $object) {
+				
+				$object->delete();
+				
+			}
+			
+		} else {
+			
+			$this->executeSql('delete');
 			
 		}
+		
+		$this->resetResult();
+		
+	}
+	
+	/** Classes with their own `delete()` need it to be called for each object. */
+	private function hasCustomDelete (  ): bool {
+		
+		return new ReflectionMethod(static::SIBLING, 'delete')->getDeclaringClass()->getName() !== StoredObject::class;
 		
 	}
 	
@@ -407,7 +426,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	private function buildSql ( string $type = 'select' ): string {
 		
-		if (!in_array($type, ['select', 'count'], true)) {
+		if (!in_array($type, ['select', 'count', 'delete'], true)) {
 			throw new InvalidArgumentException('Invalid query type');
 		}
 		
@@ -429,7 +448,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			$sql .= sprintf(static::SQL_LIMIT, $this->_limit['offset'], $this->_limit['count']);
 		}
 		
-		return ($type === 'count') ? sprintf(static::SQL_COUNT, $sql) : $sql;
+		return match ($type) {
+			'count' => sprintf(static::SQL_COUNT, $sql),
+			'delete' => sprintf(static::SQL_DELETE, static::TABLE_NAME, $sql),
+			default => $sql
+		};
 		
 	}
 	
