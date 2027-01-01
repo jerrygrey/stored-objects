@@ -459,6 +459,36 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testWhereAfterSeekFindsAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(2);
+		$objects->where('number', '<', 3);
+		
+		self::assertSame([1, 2], $this->numbers($objects));
+		
+	}
+	
+	public function testOrderAfterSeekStartsAtFirstRow (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		$objects->order('number', 'desc');
+		
+		self::assertSame([3, 2, 1], $this->numbers($objects));
+		
+	}
+	
+	public function testDeleteAfterSeekDeletesAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(2);
+		$objects->delete();
+		
+		self::assertCount(0, $this->objects());
+		
+	}
+	
 	public function testSeekRejectsEmptyResult (  ): void {
 		
 		$objects = $this->objects()->where('number', 99);
