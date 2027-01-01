@@ -1,0 +1,237 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests;
+
+use database_connection;
+use PDOException;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use stored_object;
+use stored_objects;
+use Tests\Fixtures\TestObject;
+use Tests\Fixtures\TestObjects;
+
+#[CoversClass(database_connection::class)]
+#[CoversClass(stored_object::class)]
+#[CoversClass(stored_objects::class)]
+#[Group('database')]
+final class DatabaseTest extends TestCase {
+	
+	private database_connection $database;
+	
+	protected function setUp (  ): void {
+		
+		$this->database = new database_connection();
+		
+		$this->database->query(<<<'SQL'
+			create temporary table `test_objects` (
+				`id` text default null,
+				`ai` int unsigned not null auto_increment,
+				`update` int unsigned default null,
+				`number` int unsigned default null,
+				`string` text,
+				`array_arr` text,
+				`object_obj` text,
+				`storage_arr` text,
+				key (`ai`)
+			) default charset = utf8mb4 collate = utf8mb4_bin
+			SQL);
+		
+		$this->database->query(<<<'SQL'
+			insert into `test_objects` (`id`, `update`, `number`, `string`)
+			values ('a', 1, 1, 'one'), ('b', 1, 2, 'two'), ('c', 1, 3, null)
+			SQL);
+		
+	}
+	
+	public function testIteratesRepeatedlyInOrder (  ): void {
+		
+		$objects = $this->objects()->order('number', 'desc');
+		
+		self::assertSame([3, 2, 1], $this->numbers($objects));
+		self::assertSame([3, 2, 1], $this->numbers($objects));
+		
+	}
+	
+	public function testFindsNullValues (  ): void {
+		
+		self::assertSame([3], $this->numbers($this->objects()->where('string', null)->and('number', 3)));
+		
+	}
+	
+	public function testBindsIntegersAsIntegers (  ): void {
+		
+		$this->database->query("update `test_objects` set `string` = '7.0' where `id` = 'a'");
+		
+		self::assertSame([1], $this->numbers($this->objects()->where('string', 7)));
+		self::assertSame([], $this->numbers($this->objects()->where('string', '7')));
+		
+	}
+	
+	public function testReturnsFirstAndLast (  ): void {
+		
+		self::assertSame(1, $this->objects()->order('number')->first()->number);
+		self::assertSame(3, $this->objects()->order('number')->last()->number);
+		
+		$loaded = $this->objects()->order('number');
+		$loaded->rewind();
+		
+		self::assertSame(3, $loaded->last()->number);
+		self::assertSame(1, $loaded->first()->number);
+		
+	}
+	
+	public function testReturnsNullWithoutMatch (  ): void {
+		
+		self::assertNull($this->objects()->where('number', 99)->one());
+		
+	}
+	
+	public function testSeeksFromStartAndEnd (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		
+		$objects->seek(1);
+		self::assertSame([2, 3], $this->numbers($objects));
+		
+		$objects->seek(-1);
+		self::assertSame([3], $this->numbers($objects));
+		
+	}
+	
+	public function testCounts (  ): void {
+		
+		self::assertCount(3, $this->objects());
+		self::assertCount(0, $this->objects()->where('number', 99));
+		self::assertSame(0, $this->objects()->limit(1, 50)->count());
+		
+	}
+	
+	public function testCreatesObject (  ): void {
+		
+		$object = new TestObject($this->database);
+		$object->number = 4;
+		$object->string = "quotes \" ' and 😀";
+		$object->store();
+		
+		$row = $this->row('token4');
+		
+		self::assertSame(4, $row['number']);
+		self::assertSame("quotes \" ' and 😀", $row['string']);
+		
+	}
+	
+	public function testStoresRelationsArraysAndStorage (  ): void {
+		
+		$object = $this->object('a');
+		$object->object = $this->object('b');
+		$object->array = ['key' => [1, 'é']];
+		$object->extra = 'stored';
+		$object->store();
+		
+		$row = $this->row('a');
+		self::assertSame('test_objects#b', $row['object_obj']);
+		self::assertSame('{"key":[1,"é"]}', $row['array_arr']);
+		self::assertSame('{"extra":"stored"}', $row['storage_arr']);
+		
+		$reloaded = $this->object('a');
+		self::assertSame(2, $reloaded->object->number);
+		self::assertSame(['key' => [1, 'é']], $reloaded->array);
+		self::assertSame('stored', $reloaded->extra);
+		
+	}
+	
+	public function testStoresNull (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['string']);
+		
+	}
+	
+	public function testStoresChangesMadeWhileIterating (  ): void {
+		
+		foreach ($this->objects() as $object) {
+			
+			$object->string = 'changed';
+			
+		}
+		
+		unset($object);
+		
+		self::assertCount(3, $this->objects()->where('string', 'changed'));
+		
+	}
+	
+	public function testHandlesQuotesInIds (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = 'a\"b' where `id` = 'a'");
+		
+		$object = $this->object('a"b');
+		$object->string = 'changed';
+		$object->store();
+		self::assertSame('changed', $this->row('a"b')['string']);
+		
+		$object->delete();
+		self::assertCount(2, $this->objects());
+		
+	}
+	
+	public function testDeletesMatchingObjects (  ): void {
+		
+		$this->objects()->where('number', '>', 1)->delete();
+		
+		self::assertSame([1], $this->numbers($this->objects()));
+		
+	}
+	
+	public function testRefusesStackedQueries (  ): void {
+		
+		$this->expectException(PDOException::class);
+		
+		$this->database->query('select 1; select 2');
+		
+	}
+	
+	private function objects (  ): TestObjects {
+		
+		return new TestObjects($this->database);
+		
+	}
+	
+	private function object ( string $id ): TestObject {
+		
+		return $this->objects()->where('id', $id)->one();
+		
+	}
+	
+	/** @return list<int> */
+	private function numbers ( TestObjects $objects ): array {
+		
+		$numbers = [];
+		
+		foreach ($objects as $object) {
+			
+			$numbers[] = $object->number;
+			
+		}
+		
+		return $numbers;
+		
+	}
+	
+	/** @return array<string, int|string|null> */
+	private function row ( string $id ): array {
+		
+		return $this->database
+			->execute_statement('select * from `test_objects` where `id` = ?', [$id])
+			->fetch(database_connection::FETCH_ASSOC);
+		
+	}
+	
+}

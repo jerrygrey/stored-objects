@@ -17,7 +17,6 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	protected $_db = [
 		'link' => null,
-		'stmt' => null,
 		'result' => null
 	];
 	
@@ -27,7 +26,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public $_count = false;
 	
-	public $_where = [ 'sql' => [], 'data' => [ 0 => '' ] ];
+	public $_where = [ 'sql' => [], 'data' => [] ];
 	
 	public $_group = [];
 	
@@ -38,22 +37,6 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	public function __construct ( database_connection $database_connection ) {
 		
 		$this->_db['link'] = $database_connection;
-		
-	}
-	
-	public function __destruct (  ) {
-		
-		if (!empty($this->_db['result'])) {
-			
-			$this->_db['result']->free();
-			
-		}
-		
-		if (!empty($this->_db['stmt'])) {
-			
-			$this->_db['stmt']->close();
-			
-		}
 		
 	}
 	
@@ -73,7 +56,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public function where ( ...$values ): self {
 		
-		$this->_where = [ 'sql' => [], 'data' => [ 0 => '' ] ];
+		$this->_where = [ 'sql' => [], 'data' => [] ];
 		
 		return $this->_process_where_clause('where', ...$values);
 		
@@ -145,37 +128,29 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public function first (  ) {
 		
-		if (empty($this->_db['stmt']) or empty($this->_db['result'])) {
+		if ($this->_db['result'] === null) {
 			
 			$this->limit(1)->rewind();
 			
-		} else {
-			
-			$this->_db['result']->data_seek(0);
+			return $this->current();
 			
 		}
 		
-		return $this->current();
+		return $this->fetch_sibling(0);
 		
 	}
 	
 	public function last (  ) {
 		
-		if (empty($this->_db['stmt']) or empty($this->_db['result'])) {
+		if ($this->_db['result'] === null) {
 			
-			$this->limit(1, $this->count()-1);
+			$this->limit(1, $this->count()-1)->rewind();
 			
-			$this->rewind();
-			
-		} else {
-			
-			$this->_db['result']->data_seek(
-				$this->count()-1
-			);
+			return $this->current();
 			
 		}
 		
-		return $this->current();
+		return $this->fetch_sibling(count($this->_db['result'])-1);
 		
 	}
 	
@@ -187,23 +162,13 @@ abstract class stored_objects implements SeekableIterator,Countable {
 			
 		}
 		
-		if (empty($this->_db['result'])) {
+		if ($this->_db['result'] === null) {
 			
-			$this->build_stmt($this->build_sql('count'));
-			
-			$result = $this->_db['stmt']->get_result();
-			
-			$result = $result->fetch_array(MYSQLI_ASSOC);
-			
-			$this->_count = $result['count(*)'];
-			
-			$this->_db['stmt']->close();
-			
-			$this->_db['stmt'] = null;
+			$this->_count = (int)$this->execute_sql('count')->fetchColumn();
 			
 		} else {
 			
-			$this->_count = $this->_db['result']->num_rows;
+			$this->_count = count($this->_db['result']);
 			
 		}
 		
@@ -212,12 +177,6 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	}
 	
 	public function rewind (  ) {
-		
-		if (empty($this->_db['stmt'])) {
-			
-			$this->build_stmt($this->build_sql('select'));
-			
-		}
 		
 		$this->_position = 0;
 		
@@ -229,21 +188,17 @@ abstract class stored_objects implements SeekableIterator,Countable {
 			
 		}
 		
-		if (empty($this->_db['result'])) {
+		if ($this->_db['result'] === null) {
 			
-			$this->_db['result'] = $this->_db['stmt']->get_result();
+			$this->_db['result'] = $this->execute_sql('select')->fetchAll(PDO::FETCH_ASSOC);
 			
 		}
-		
-		$this->_db['result']->data_seek($this->_position);
 		
 	}
 	
 	public function current (  ) {
 		
-		return $this->_db['result']->fetch_object(
-			static::sibling, [ $this->_db['link'] ]
-		);
+		return $this->fetch_sibling($this->_position);
 		
 	}
 	
@@ -261,7 +216,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public function valid (  ) {
 		
-		return ($this->_position < $this->_db['result']->num_rows);
+		return ($this->_position < count($this->_db['result']));
 		
 	}
 	
@@ -363,9 +318,11 @@ abstract class stored_objects implements SeekableIterator,Countable {
 			
 		}
 		
-		$this->_where['data'][0] .= is_int($data) ? 'i' : 's';
-		
-		$this->_where['data'][] = $data;
+		if ($data !== null) {
+			
+			$this->_where['data'][] = $data;
+			
+		}
 		
 		$this->_where['sql'][] = sprintf(static::sql_where, $prefix, $column, $operator, $value);
 		
@@ -373,17 +330,19 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function build_stmt ( string $sql ) {
+	private function execute_sql ( string $type ): PDOStatement {
 		
-		$this->_db['stmt'] = $this->_db['link']->prepare($sql);
+		return $this->_db['link']->execute_statement($this->build_sql($type), $this->_where['data']);
 		
-		if (count($this->_where['data']) > 1) {
-			
-			$this->_db['stmt']->bind_param(...$this->_where['data']);
-			
+	}
+	
+	private function fetch_sibling ( int $position ): ?stored_object {
+		
+		if (!isset($this->_db['result'][$position])) {
+			return null;
 		}
 		
-		$this->_db['stmt']->execute();
+		return (static::sibling)::from_row($this->_db['link'], $this->_db['result'][$position]);
 		
 	}
 	
@@ -430,9 +389,9 @@ abstract class stored_object {
 	const json_options = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
 	
 	const sql_insert = 'insert into `%s` set `ai` = DEFAULT, `update` = %d';
-	const sql_ident = 'update `%s` set `id` = "%s" where `ai` = %d and `id` is null';
-	const sql_update = 'update `%s` set %s = ? where `id` = "%s"';
-	const sql_delete = 'delete from `%s` where `id` = "%s"';
+	const sql_ident = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
+	const sql_update = 'update `%s` set %s = ? where `id` = ?';
+	const sql_delete = 'delete from `%s` where `id` = ?';
 	
 	const alphabet_without_uppercase = 'abcdefghijklmnopqrstuvwxyz1234567890';
 	const alphabet_with_uppercase = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
@@ -453,6 +412,20 @@ abstract class stored_object {
 		$this->store_original();
 		
 		$this->update += static::timestamp_waste_disposal;
+		
+	}
+	
+	public static function from_row ( database_connection $database, array $row ): static {
+		
+		$object = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
+		
+		foreach ($row as $name => $value) {
+			$object->$name = $value;
+		}
+		
+		$object->__construct($database);
+		
+		return $object;
 		
 	}
 	
@@ -578,7 +551,7 @@ abstract class stored_object {
 		
 		$keys = [];
 		
-		$data = [0 => ''];
+		$data = [];
 		
 		foreach ($this as $name => $value) {
 			
@@ -618,8 +591,6 @@ abstract class stored_object {
 				
 				$data[] = $value;
 				
-				$data[0] .= is_int($value) ? 'i' : 's';
-				
 			}
 			
 		}
@@ -628,23 +599,15 @@ abstract class stored_object {
 		
 		$this->update = !empty($override) ? $override : $_SERVER['REQUEST_TIME'];
 		
-		$data[0] .= 'i';
-		
 		$keys[] = '`update`';
 		
 		$data[] = $this->update - static::timestamp_waste_disposal;
 		
-		$query = $this->database->prepare(
-			sprintf(static::sql_update, $this->get_table_name(), implode(', ', $keys), $this->id)
+		$data[] = $this->id;
+		
+		$this->database->execute_statement(
+			sprintf(static::sql_update, $this->get_table_name(), implode(', ', $keys)), $data
 		);
-		
-		if (count($data) > 1) {
-			$query->bind_param(...$data);
-		}
-		
-		$query->execute();
-		
-		$query->close();
 		
 		$this->store_original();
 		
@@ -654,8 +617,8 @@ abstract class stored_object {
 		
 		if ($this->is_deleted()) return;
 		
-		$this->database->query(
-			sprintf(static::sql_delete, $this->get_table_name(), $this->id)
+		$this->database->execute_statement(
+			sprintf(static::sql_delete, $this->get_table_name()), [ $this->id ]
 		);
 		
 		$this->clear();
@@ -732,7 +695,7 @@ abstract class stored_object {
 			sprintf(static::sql_insert, $this->get_table_name(), $this->update)
 		);
 		
-		$this->ai = $this->database->insert_id;
+		$this->ai = (int)$this->database->lastInsertId();
 		
 		if ($force or empty($this->id)) {
 			
@@ -743,8 +706,8 @@ abstract class stored_object {
 			
 		}
 		
-		$this->database->query(
-			sprintf(static::sql_ident, $this->get_table_name(), $this->id, $this->ai)
+		$this->database->execute_statement(
+			sprintf(static::sql_ident, $this->get_table_name()), [ $this->id, $this->ai ]
 		);
 		
 		return $this->id;

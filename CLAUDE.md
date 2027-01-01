@@ -103,3 +103,5 @@ This file contains a growing ruleset that improves over time. **At session start
 3. [CODE] Always apply modern PHP best practices to new and changed code, even where older code does otherwise - because this is an old codebase being modernised.
 4. [TOOL] Always write tests with PHPUnit and run `vendor/bin/phpunit` after code changes, never hand-written test scripts - user preference.
 5. [CODE] Always write readable tests: one behaviour per test with plain values as test data, never closures packed into data providers - because the user found them hard to read.
+6. [ARCH] Always use namespaces and PascalCase names for library classes, moved in one dedicated rename PR - because the user chose to modernise naming despite breaking existing callers.
+7. [CODE] Always format PHP like `stored-objects.php`: opening brace on the same line as the class or function, `name (  )` spacing, tabs, and a blank line inside the braces - never put the opening brace on its own line, because the user wants one style everywhere.
