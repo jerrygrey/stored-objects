@@ -243,11 +243,11 @@ abstract class StoredObject {
 				continue;
 			}
 			
-			[ $column, $value ] = $this->convertToColumn($name, $value);
-			
-			if ($column === $name and array_key_exists($name, $storage)) {
+			if (!$value instanceof StoredObject and array_key_exists($name, $storage)) {
 				continue;
 			}
+			
+			[ $column, $value ] = $this->convertToColumn($name, $value);
 			
 			if ($this->original[$column] === $value) {
 				continue;
