@@ -1441,6 +1441,31 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testDeletingReferencedObjectClearsReference (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#b' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->object->delete();
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		
+	}
+	
+	public function testStoresDeletedObjectAsNull (  ): void {
+		
+		$deleted = $this->object('b');
+		$deleted->delete();
+		
+		$object = $this->object('a');
+		$object->object = $deleted;
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		
+	}
+	
 	public function testFindsByRelation (  ): void {
 		
 		$object = $this->object('a');

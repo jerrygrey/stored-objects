@@ -417,7 +417,7 @@ abstract class StoredObject {
 	private function convertToColumn ( string $name, mixed $value ): array {
 		
 		if ($value instanceof StoredObject) {
-			return [ $name.'_obj', (string)$value ];
+			return [ $name.'_obj', !$value->isDeleted() ? (string)$value : null ];
 		}
 		
 		if (is_array($value)) {
