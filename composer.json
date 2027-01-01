@@ -4,7 +4,8 @@
     "type": "library",
     "require": {
         "php": ">=8.3",
-        "ext-mysqli": "*"
+        "ext-mysqli": "*",
+        "ext-pdo_mysql": "*"
     },
     "autoload": {
         "classmap": [
@@ -15,7 +16,10 @@
     "autoload-dev": {
         "psr-4": {
             "Tests\\": "tests/"
-        }
+        },
+        "files": [
+            "tests/Fixtures/functions.php"
+        ]
     },
     "config": {
         "sort-packages": true
