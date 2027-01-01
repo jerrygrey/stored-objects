@@ -19,10 +19,4 @@ final class TestObject extends StoredObject {
 	
 	protected $storage_arr;
 	
-	public static function encodeToken ( $seed, $alphabet ): string {
-		
-		return 'token' . $seed;
-		
-	}
-	
 }

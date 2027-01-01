@@ -107,3 +107,4 @@ This file contains a growing ruleset that improves over time. **At session start
 7. [CODE] Always format PHP like `stored-objects.php`: opening brace on the same line as the class or function, `name (  )` spacing, tabs, and a blank line inside the braces - never put the opening brace on its own line, because the user wants one style everywhere.
 8. [TOOL] Always target and test on PHP 8.6.1 or later, never an older version - because the user wants the latest PHP.
 9. [ARCH] Always put library classes in `src/`, one class per file, under the `StoredObjects` namespace - because the old root files were moved there; where rules 1 and 7 say `stored_object` or `stored-objects.php`, read `StoredObject` and `src/StoredObjects.php`.
+10. [TOOL] Always use the `sqids/sqids` Composer package for tokens, never a bundled or custom Sqids class - user preference.

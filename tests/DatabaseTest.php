@@ -117,8 +117,9 @@ final class DatabaseTest extends TestCase {
 		$object->string = "quotes \" ' and 😀";
 		$object->store();
 		
-		$row = $this->row('token4');
+		$row = $this->row($object->id);
 		
+		self::assertSame(4, TestObject::decodeToken($object->id, TestObject::ALPHABET_WITHOUT_UPPERCASE));
 		self::assertSame(4, $row['number']);
 		self::assertSame("quotes \" ' and 😀", $row['string']);
 		

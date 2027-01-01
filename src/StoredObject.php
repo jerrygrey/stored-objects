@@ -4,7 +4,7 @@ namespace StoredObjects;
 
 use AllowDynamicProperties;
 use ReflectionClass;
-use sqids;
+use Sqids\Sqids;
 
 #[AllowDynamicProperties]
 abstract class StoredObject {
@@ -19,6 +19,8 @@ abstract class StoredObject {
 	const SQL_IDENT = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
 	const SQL_UPDATE = 'update `%s` set %s = ? where `id` = ?';
 	const SQL_DELETE = 'delete from `%s` where `id` = ?';
+	
+	const TOKEN_LENGTH = 8;
 	
 	const ALPHABET_WITHOUT_UPPERCASE = 'abcdefghijklmnopqrstuvwxyz1234567890';
 	const ALPHABET_WITH_UPPERCASE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
@@ -341,23 +343,15 @@ abstract class StoredObject {
 		
 	}
 	
-	public static function encodeToken ( $seed, $alphabet ) {
+	public static function encodeToken ( int $seed, string $alphabet ): string {
 		
-		require_once('/origin/libraries/sqids/sqids.php');
-		
-		$sqids = new sqids(8, $alphabet);
-		
-		return $sqids->encode($seed);
+		return (new Sqids($alphabet, static::TOKEN_LENGTH))->encode([ $seed ]);
 		
 	}
 	
-	public static function decodeToken ( $token, $alphabet ) {
+	public static function decodeToken ( string $token, string $alphabet ): ?int {
 		
-		require_once('/origin/libraries/sqids/sqids.php');
-		
-		$sqids = new sqids(8, $alphabet);
-		
-		return $sqids->decode($token);
+		return (new Sqids($alphabet, static::TOKEN_LENGTH))->decode($token)[0] ?? null;
 		
 	}
 	
