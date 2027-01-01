@@ -344,6 +344,18 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testIsValidBeforeLoading (  ): void {
+		
+		self::assertTrue($this->objects()->valid());
+		
+	}
+	
+	public function testIsNotValidBeforeLoadingWithoutRows (  ): void {
+		
+		self::assertFalse($this->objects()->where('number', 9)->valid());
+		
+	}
+	
 	public function testSeekMovesToRow (  ): void {
 		
 		$objects = $this->objects()->order('number');
@@ -515,6 +527,17 @@ final class DatabaseTest extends TestCase {
 	public function testCountRespectsLimit ( int $limit, int $offset, int $count ): void {
 		
 		self::assertSame($count, $this->objects()->limit($limit, $offset)->count());
+		
+	}
+	
+	public function testKeepsCountOfZero (  ): void {
+		
+		$objects = $this->objects()->where('number', 9);
+		$objects->count();
+		
+		$this->database->query('insert into `test_objects` (`id`, `number`) values (\'d\', 9)');
+		
+		self::assertSame(0, $objects->count());
 		
 	}
 	

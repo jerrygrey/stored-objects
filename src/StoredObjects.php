@@ -6,6 +6,7 @@ namespace StoredObjects;
 
 use Countable;
 use InvalidArgumentException;
+use LogicException;
 use OutOfBoundsException;
 use PDO;
 use PDOStatement;
@@ -14,18 +15,18 @@ use SeekableIterator;
 
 abstract class StoredObjects implements SeekableIterator,Countable {
 	
-	const ALLOWED_JOINERS = ['where','or','and','xor'];
-	const ALLOWED_OPERATORS = ['=','!=','~','!~','<','>','<=','>=','&','~','|','^'];
+	const array ALLOWED_JOINERS = ['where','or','and','xor'];
+	const array ALLOWED_OPERATORS = ['=','!=','~','!~','<','>','<=','>=','&','|','^'];
 	
-	const IDENTIFIER_PATTERN = '/^[A-Za-z0-9_]+$/D';
+	const string IDENTIFIER_PATTERN = '/^[A-Za-z0-9_]+$/D';
 	
-	const SQL_SELECT = 'select %s from `%s` ';
-	const SQL_COUNT = 'select count(*) from (%s) as `counted`';
+	const string SQL_SELECT = 'select %s from `%s` ';
+	const string SQL_COUNT = 'select count(*) from (%s) as `counted`';
 	const string SQL_DELETE = 'delete from `%s` where `ai` in (select `ai` from (%s) as `deleted`)';
-	const SQL_WHERE = '%s `%s` %s %s';
-	const SQL_GROUP_BY = ' group by %s';
-	const SQL_ORDER_BY = ' order by `%s` %s';
-	const SQL_LIMIT = ' limit %d,%d';
+	const string SQL_WHERE = '%s `%s` %s %s';
+	const string SQL_GROUP_BY = ' group by %s';
+	const string SQL_ORDER_BY = ' order by `%s` %s';
+	const string SQL_LIMIT = ' limit %d,%d';
 	
 	protected array $_db = [
 		'link' => null,
@@ -34,11 +35,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	protected bool $_loaded = false;
 	
-	public int $_position = 0;
+	protected int $_position = 0;
 	
-	public int $_seek = 0;
+	protected int $_seek = 0;
 	
-	public int|false $_count = false;
+	protected int|false $_count = false;
 	
 	protected array $_where = [ 'sql' => [], 'data' => [] ];
 	
@@ -60,7 +61,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function group ( string $group ): self {
+	public function group ( string $group ): static {
 		
 		$this->_group[] = '`'.$this->validateIdentifier($group).'`';
 		
@@ -70,31 +71,31 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function where ( mixed ...$values ): self {
+	public function where ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('where', ...$values);
 		
 	}
 	
-	public function and ( mixed ...$values ): self {
+	public function and ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('and', ...$values);
 		
 	}
 	
-	public function or ( mixed ...$values ): self {
+	public function or ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('or', ...$values);
 		
 	}
 	
-	public function xor ( mixed ...$values ): self {
+	public function xor ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('xor', ...$values);
 		
 	}
 	
-	public function order ( string $by, string $order = 'asc' ): self {
+	public function order ( string $by, string $order = 'asc' ): static {
 		
 		if (!in_array($order, ['asc', 'desc'], true)) {
 			throw new InvalidArgumentException('Invalid order direction');
@@ -110,7 +111,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function limit ( int $count = 30, int $offset = 0 ): self {
+	public function limit ( int $count = 30, int $offset = 0 ): static {
 		
 		$this->_limit['count'] = $count;
 		
@@ -168,7 +169,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function count (  ): int {
 		
-		if (!empty($this->_count)) {
+		if ($this->_count !== false) {
 			
 			return $this->_count;
 			
@@ -229,6 +230,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	}
 	
 	public function valid (  ): bool {
+		
+		if ($this->_db['result'] === null) {
+			$this->loadResult();
+		}
 		
 		return ($this->_position < count($this->_db['result']));
 		
@@ -331,7 +336,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function processWhereClause ( string $prefix, mixed ...$values ): self {
+	private function processWhereClause ( string $prefix, mixed ...$values ): static {
 		
 		if (!in_array($prefix, static::ALLOWED_JOINERS, true)) {
 			throw new InvalidArgumentException('Invalid joiner');
@@ -343,6 +348,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		if (empty($values)) {
 			throw new InvalidArgumentException('Missing value');
+		}
+		
+		if ($prefix !== 'where' and empty($this->_where['sql'])) {
+			throw new LogicException('Missing where()');
 		}
 		
 		$operator = '=';
@@ -401,6 +410,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	/** @return array{string, mixed} */
 	private function convertCondition ( string $column, mixed $data ): array {
+		
+		if (is_array($data)) {
+			throw new InvalidArgumentException('Invalid value');
+		}
 		
 		if ($data instanceof StoredObject) {
 			return [ $column.'_obj', (string)$data ];

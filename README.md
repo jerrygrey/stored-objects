@@ -259,7 +259,7 @@ try {
 
 If `store()` fails, the object tries again when it is destroyed, so the exception can be thrown a second time.
 
-Invalid column names, operators and sort directions, and conditions without a value, throw an `InvalidArgumentException`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
+Invalid column names, operators and sort directions, and conditions without a value or with an array, throw an `InvalidArgumentException`. `and()`, `or()` and `xor()` throw a `LogicException` without an earlier `where()`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
 
 ## Tests
 

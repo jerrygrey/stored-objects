@@ -4,11 +4,14 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use Error;
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use StoredObjects\DatabaseConnection;
 use StoredObjects\StoredObjects;
 
@@ -87,6 +90,35 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	public function testJoinersRequireWhere ( string $joiner ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(LogicException::class);
+		$this->expectExceptionMessage('Missing where()');
+		
+		$query->$joiner('a', 1);
+		
+	}
+	
+	#[TestWith(['where'])]
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	public function testConditionRejectsArray ( string $joiner ): void {
+		
+		$query = $this->createQuery()->where('a', 1);
+		
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid value');
+		
+		$query->$joiner('b', [1, 2]);
+		
+	}
+	
 	#[DataProvider('invalidColumns')]
 	public function testOrderRejectsInvalidColumn ( string $column ): void {
 		
@@ -151,12 +183,32 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
+	#[TestWith(['_position'])]
+	#[TestWith(['_seek'])]
+	#[TestWith(['_count'])]
+	public function testStateCannotBeChanged ( string $property ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(Error::class);
+		$this->expectExceptionMessage($property);
+		
+		$query->$property = 1;
+		
+	}
+	
 	#[DataProvider('allowedOperators')]
 	public function testAcceptsAllowedOperator ( string $operator, string $condition ): void {
 		
 		$query = $this->createQuery()->where('a', $operator, 1);
 		
 		self::assertSame("select * from `test_objects` {$condition}", (string) $query);
+		
+	}
+	
+	public function testListsOperatorsOnce (  ): void {
+		
+		self::assertSame(array_unique(StoredObjects::ALLOWED_OPERATORS), StoredObjects::ALLOWED_OPERATORS);
 		
 	}
 	
@@ -176,6 +228,19 @@ final class QueryValidationTest extends TestCase {
 			'bitwise or' => ['|', 'where `a` | ?'],
 			'bitwise xor' => ['^', 'where `a` ^ ?'],
 		];
+		
+	}
+	
+	#[TestWith(['where'])]
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	#[TestWith(['group'])]
+	#[TestWith(['order'])]
+	#[TestWith(['limit'])]
+	public function testQueryMethodReturnsStatic ( string $method ): void {
+		
+		self::assertSame('static', (string) new ReflectionMethod(StoredObjects::class, $method)->getReturnType());
 		
 	}
 	
