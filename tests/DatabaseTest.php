@@ -332,6 +332,110 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testSeekMovesToRow (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		
+		self::assertSame(2, $objects->current()->number);
+		
+	}
+	
+	public function testSeekMovesToRowAfterLoading (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->rewind();
+		$objects->seek(1);
+		
+		self::assertSame(2, $objects->current()->number);
+		
+	}
+	
+	public function testSeekMovesToRowFromEnd (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(-1);
+		
+		self::assertSame(3, $objects->current()->number);
+		
+	}
+	
+	public function testSeekMovesKey (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		
+		self::assertSame(1, $objects->key());
+		
+	}
+	
+	public function testSeekMakesPositionValid (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		
+		self::assertTrue($objects->valid());
+		
+	}
+	
+	public function testNextContinuesAfterSeek (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		$objects->next();
+		
+		self::assertSame(3, $objects->current()->number);
+		
+	}
+	
+	public function testRejectedSeekKeepsPosition (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		
+		try {
+			$objects->seek(3);
+		} catch (OutOfBoundsException) {
+			self::assertSame(2, $objects->current()->number);
+		}
+		
+	}
+	
+	public function testSeekMovesRunningLoop (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$numbers = [];
+		
+		foreach ($objects as $position => $object) {
+			
+			$numbers[] = $object->number;
+			
+			if ($position === 0) {
+				$objects->seek(1);
+			}
+			
+		}
+		
+		self::assertSame([1, 3], $numbers);
+		
+	}
+	
+	public function testSeekInLoopLeavesNextLoopAlone (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		
+		foreach ($objects as $position => $object) {
+			
+			if ($position === 0) {
+				$objects->seek(1);
+			}
+			
+		}
+		
+		self::assertSame([1, 2, 3], $this->numbers($objects));
+		
+	}
+	
 	#[TestWith([3])]
 	#[TestWith([-4])]
 	public function testSeekRejectsPositionOutOfRange ( int $position ): void {

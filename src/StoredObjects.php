@@ -124,7 +124,9 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function seek ( int $position ): void {
 		
-		$count = $this->count();
+		$this->loadResult();
+		
+		$count = count($this->_db['result']);
 		
 		if ($position < 0) {
 			$position += $count;
@@ -133,6 +135,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		if ($position < 0 or $position >= $count) {
 			throw new OutOfBoundsException('Invalid position');
 		}
+		
+		$this->_position = $position;
 		
 		$this->_seek = $position;
 		
@@ -208,13 +212,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			
 		}
 		
-		if (!$this->_loaded) {
-			
-			$this->_db['result'] = $this->executeSql('select')->fetchAll(PDO::FETCH_ASSOC);
-			
-			$this->_loaded = true;
-			
-		}
+		$this->loadResult();
 		
 	}
 	
@@ -234,6 +232,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_position++;
 		
+		$this->_seek = 0;
+		
 	}
 	
 	public function valid (  ): bool {
@@ -247,6 +247,18 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		foreach ($this as $object) {
 			
 			$object->delete();
+			
+		}
+		
+	}
+	
+	private function loadResult (  ): void {
+		
+		if (!$this->_loaded) {
+			
+			$this->_db['result'] = $this->executeSql('select')->fetchAll(PDO::FETCH_ASSOC);
+			
+			$this->_loaded = true;
 			
 		}
 		
