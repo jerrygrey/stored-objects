@@ -486,6 +486,17 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testKeepsCountOfZero (  ): void {
+		
+		$objects = $this->objects()->where('number', 9);
+		$objects->count();
+		
+		$this->database->query('insert into `test_objects` (`id`, `number`) values (\'d\', 9)');
+		
+		self::assertSame(0, $objects->count());
+		
+	}
+	
 	public function testCountRespectsLimitSetAfterwards (  ): void {
 		
 		$objects = $this->objects();

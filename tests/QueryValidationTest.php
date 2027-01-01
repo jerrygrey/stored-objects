@@ -9,6 +9,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use ReflectionMethod;
 use StoredObjects\DatabaseConnection;
 use StoredObjects\StoredObjects;
 
@@ -176,6 +177,19 @@ final class QueryValidationTest extends TestCase {
 			'bitwise or' => ['|', 'where `a` | ?'],
 			'bitwise xor' => ['^', 'where `a` ^ ?'],
 		];
+		
+	}
+	
+	#[TestWith(['where'])]
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	#[TestWith(['group'])]
+	#[TestWith(['order'])]
+	#[TestWith(['limit'])]
+	public function testQueryMethodReturnsStatic ( string $method ): void {
+		
+		self::assertSame('static', (string) new ReflectionMethod(StoredObjects::class, $method)->getReturnType());
 		
 	}
 	
