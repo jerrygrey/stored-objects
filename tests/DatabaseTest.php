@@ -195,6 +195,40 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresArrayInExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags = ['x', 'é'];
+		$object->store();
+		
+		self::assertSame('{"tags":["x","é"]}', $this->row('a')['storage_arr']);
+		self::assertSame(['x', 'é'], $this->object('a')->tags);
+		
+	}
+	
+	public function testStoresChangedArrayInExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags = ['x'];
+		$object->store();
+		
+		$object->tags[] = 'y';
+		$object->store();
+		
+		self::assertSame(['x', 'y'], $this->object('a')->tags);
+		
+	}
+	
+	public function testStoresEmptyArrayInExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags = [];
+		$object->store();
+		
+		self::assertSame([], $this->object('a')->tags);
+		
+	}
+	
 	public function testStoreWithUnchangedExtraPropertyKeepsUpdateTime (  ): void {
 		
 		$object = $this->object('a');
