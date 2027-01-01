@@ -152,7 +152,13 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		if ($this->_db['result'] === null) {
 			
-			$this->limit(1, $this->count()-1)->rewind();
+			$count = $this->count();
+			
+			if ($count === 0) {
+				return null;
+			}
+			
+			$this->limit(1, $count-1)->rewind();
 			
 			return $this->current();
 			
