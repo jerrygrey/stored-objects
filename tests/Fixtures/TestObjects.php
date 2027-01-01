@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures;
 
-use stored_objects;
+use StoredObjects\StoredObjects;
 
-final class TestObjects extends stored_objects {
+final class TestObjects extends StoredObjects {
 	
-	public const sibling = TestObject::class;
+	public const SIBLING = TestObject::class;
 	
-	protected const table_name = 'test_objects';
+	protected const TABLE_NAME = 'test_objects';
 	
 }

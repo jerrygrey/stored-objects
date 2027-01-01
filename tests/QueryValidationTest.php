@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use database_connection;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
-use stored_objects;
+use StoredObjects\DatabaseConnection;
+use StoredObjects\StoredObjects;
 
-#[CoversClass(stored_objects::class)]
+#[CoversClass(StoredObjects::class)]
 final class QueryValidationTest extends TestCase {
 	
 	#[TestWith(['desc; drop'])]
@@ -153,11 +153,11 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
-	private function createQuery (  ): stored_objects {
+	private function createQuery (  ): StoredObjects {
 		
-		return new class ($this->createStub(database_connection::class)) extends stored_objects {
+		return new class ($this->createStub(DatabaseConnection::class)) extends StoredObjects {
 			
-			protected const table_name = 'test_objects';
+			protected const TABLE_NAME = 'test_objects';
 			
 		};
 		

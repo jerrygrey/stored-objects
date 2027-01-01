@@ -8,10 +8,9 @@
         "ext-pdo_mysql": "*"
     },
     "autoload": {
-        "classmap": [
-            "database-connection.php",
-            "stored-objects.php"
-        ]
+        "psr-4": {
+            "StoredObjects\\": "src/"
+        }
     },
     "autoload-dev": {
         "psr-4": {

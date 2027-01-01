@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures;
 
-use stored_object;
+use StoredObjects\StoredObject;
 
-final class TestObject extends stored_object {
+final class TestObject extends StoredObject {
 	
-	public const sibling = 'test_objects';
+	public const SIBLING = 'test_objects';
+	
+	protected const TABLE_NAME = 'test_objects';
 	
 	public $number;
 	public $string;
@@ -17,7 +19,7 @@ final class TestObject extends stored_object {
 	
 	protected $storage_arr;
 	
-	public static function encode_token ( $seed, $alphabet ): string {
+	public static function encodeToken ( $seed, $alphabet ): string {
 		
 		return 'token' . $seed;
 		

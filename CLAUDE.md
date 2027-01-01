@@ -48,7 +48,7 @@ Keep functions focused on one task and modules single-responsibility.
 
 ## Verification
 After making any code changes, you run:
-1. `php -l *.php`
+1. `php -l src/*.php`
 
 Fix all errors and warnings before finishing.
 
@@ -106,3 +106,4 @@ This file contains a growing ruleset that improves over time. **At session start
 6. [ARCH] Always use namespaces and PascalCase names for library classes, moved in one dedicated rename PR - because the user chose to modernise naming despite breaking existing callers.
 7. [CODE] Always format PHP like `stored-objects.php`: opening brace on the same line as the class or function, `name (  )` spacing, tabs, and a blank line inside the braces - never put the opening brace on its own line, because the user wants one style everywhere.
 8. [TOOL] Always target and test on PHP 8.6.1 or later, never an older version - because the user wants the latest PHP.
+9. [ARCH] Always put library classes in `src/`, one class per file, under the `StoredObjects` namespace - because the old root files were moved there; where rules 1 and 7 say `stored_object` or `stored-objects.php`, read `StoredObject` and `src/StoredObjects.php`.

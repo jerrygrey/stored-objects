@@ -15,8 +15,7 @@
     </testsuites>
     <source>
         <include>
-            <file>database-connection.php</file>
-            <file>stored-objects.php</file>
+            <directory>src</directory>
         </include>
     </source>
 </phpunit>
