@@ -42,9 +42,15 @@ abstract class StoredObject {
 		
 		$this->database = $database;
 		
+		$new = empty($this->ai);
+		
 		$this->createIdent();
 		
 		$this->storeOriginal();
+		
+		if ($new) {
+			$this->markDefaultsAsChanged();
+		}
 		
 		$this->update += static::TIMESTAMP_WASTE_DISPOSAL;
 		
@@ -383,6 +389,21 @@ abstract class StoredObject {
 			$this->restoreStorage();
 			
 		}
+		
+	}
+	
+	/** A new row is empty, so the defaults of the class still have to be stored. */
+	private function markDefaultsAsChanged (  ): void {
+		
+		foreach ($this->original as $name => $value) {
+			
+			if ($value !== null and (str_ends_with($name, '_obj') or str_ends_with($name, '_arr'))) {
+				$this->__get(substr($name, 0, -4));
+			}
+			
+		}
+		
+		$this->original = array_fill_keys(array_keys($this->original), null);
 		
 	}
 	

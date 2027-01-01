@@ -642,6 +642,45 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresDefaultValue (  ): void {
+		
+		$object = $this->createObjectWithDefaults();
+		$object->store();
+		
+		self::assertSame('default', $this->row($object->id)['string']);
+		
+	}
+	
+	public function testStoresDefaultArray (  ): void {
+		
+		$object = $this->createObjectWithDefaults();
+		self::assertSame(['default'], $object->array);
+		$object->store();
+		
+		self::assertSame('["default"]', $this->row($object->id)['array_arr']);
+		
+	}
+	
+	public function testStoresDefaultExtraProperty (  ): void {
+		
+		$object = $this->createObjectWithDefaults();
+		self::assertSame('default', $object->extra);
+		$object->store();
+		
+		self::assertSame('{"extra":"default"}', $this->row($object->id)['storage_arr']);
+		
+	}
+	
+	public function testStoresValueInsteadOfDefault (  ): void {
+		
+		$object = $this->createObjectWithDefaults();
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertSame('changed', $this->row($object->id)['string']);
+		
+	}
+	
 	public function testStoresNull (  ): void {
 		
 		$object = $this->object('a');
@@ -1093,6 +1132,20 @@ final class DatabaseTest extends TestCase {
 		$object->store();
 		
 		$this->database->query('alter table `test_objects` add `title` text, add `tags_arr` text');
+		
+	}
+	
+	private function createObjectWithDefaults (  ): StoredObject {
+		
+		return new class ($this->database) extends StoredObject {
+			
+			protected const string TABLE_NAME = 'test_objects';
+			
+			public ?string $string = 'default';
+			public ?string $array_arr = '["default"]';
+			protected ?string $storage_arr = '{"extra":"default"}';
+			
+		};
 		
 	}
 	

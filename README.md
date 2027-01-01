@@ -151,7 +151,7 @@ $user->age = 36;
 $user->store();
 ```
 
-`new User()` adds the row straight away, and `store()` saves the changes. An object with unsaved changes also stores itself when PHP destroys it, so `store()` is only needed when you want to save at a certain point.
+`new User()` adds the row straight away, and `store()` saves the changes, including default values of your class. An object with unsaved changes also stores itself when PHP destroys it, so `store()` is only needed when you want to save at a certain point.
 
 `$user->update` is the Unix time of the last change. Storing an object without changes does nothing.
 
