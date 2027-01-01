@@ -104,7 +104,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function seek ( $position ) {
+	public function seek ( int $position ): void {
 		
 		$count = $this->count();
 		
@@ -154,7 +154,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function count (  ) {
+	public function count (  ): int {
 		
 		if (!empty($this->_count)) {
 			
@@ -176,7 +176,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function rewind (  ) {
+	public function rewind (  ): void {
 		
 		$this->_position = 0;
 		
@@ -196,25 +196,25 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function current (  ) {
+	public function current (  ): ?stored_object {
 		
 		return $this->fetch_sibling($this->_position);
 		
 	}
 	
-	public function key (  ) {
+	public function key (  ): int {
 		
 		return $this->_position;
 		
 	}
 	
-	public function next (  ) {
+	public function next (  ): void {
 		
 		$this->_position++;
 		
 	}
 	
-	public function valid (  ) {
+	public function valid (  ): bool {
 		
 		return ($this->_position < count($this->_db['result']));
 		
@@ -378,6 +378,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 }
 
+#[AllowDynamicProperties]
 abstract class stored_object {
 	
 	const sibling = 'stored_objects';
@@ -468,7 +469,7 @@ abstract class stored_object {
 		if (array_key_exists($array, $this->original)) {
 			
 			$this->$name = json_decode(
-				$this->original[$array], true
+				$this->original[$array] ?? '[]', true
 			);
 			
 			if (!is_array($this->$name)) {
@@ -515,7 +516,7 @@ abstract class stored_object {
 		
 	}
 	
-	public function store ( int $override = null ) {
+	public function store ( ?int $override = null ) {
 		
 		if ($this->is_deleted()) return;
 		
