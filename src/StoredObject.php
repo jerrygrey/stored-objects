@@ -150,81 +150,9 @@ abstract class StoredObject {
 		
 		if ($this->isDeleted()) return;
 		
-		$storage = false;
+		$this->collectStorage();
 		
-		if (array_key_exists('storage_arr', $this->original)) {
-			
-			$storage = true;
-			
-			foreach ($this as $name => $value) {
-				
-				if (in_array($name, static::RESERVED_PROPERTIES, true)) {
-					continue;
-				}
-				
-				if (array_key_exists($name, $this->original)) {
-					continue;
-				}
-				
-				if (array_key_exists($name.'_obj', $this->original)) {
-					continue;
-				}
-				
-				if (array_key_exists($name.'_arr', $this->original)) {
-					continue;
-				}
-				
-				$this->storage[$name] = $value;
-				
-			}
-			
-		}
-		
-		$keys = [];
-		
-		$data = [];
-		
-		foreach ($this as $name => $value) {
-			
-			if (in_array($name, static::RESERVED_PROPERTIES, true)) {
-				continue;
-			}
-			
-			if ($value instanceof StoredObject) {
-				
-				$name .= '_obj';
-				
-				$value = (string)$value;
-				
-			} elseif (is_array($value)) {
-				
-				$name .= '_arr';
-				
-				$value = !empty($value) ? json_encode($value, static::JSON_OPTIONS) : null;
-				
-			} elseif ($storage and array_key_exists($name, $this->storage)) {
-				
-				continue;
-				
-			}
-			
-			if ($this->original[$name] === $value) {
-				continue;
-			}
-			
-			if ($value === null) {
-				
-				$keys[] = "`{$name}` = null";
-				
-			} else {
-				
-				$keys[] = "`{$name}` = ?";
-				
-				$data[] = $value;
-				
-			}
-			
-		}
+		[ $keys, $data ] = $this->findChanges();
 		
 		if (empty($keys)) return;
 		
@@ -272,6 +200,92 @@ abstract class StoredObject {
 		
 	}
 	
+	private function collectStorage (  ): void {
+		
+		if (!array_key_exists('storage_arr', $this->original)) return;
+		
+		foreach ($this as $name => $value) {
+			
+			if (in_array($name, static::RESERVED_PROPERTIES, true)) {
+				continue;
+			}
+			
+			if (array_key_exists($name, $this->original)) {
+				continue;
+			}
+			
+			if (array_key_exists($name.'_obj', $this->original)) {
+				continue;
+			}
+			
+			if (array_key_exists($name.'_arr', $this->original)) {
+				continue;
+			}
+			
+			$this->storage[$name] = $value;
+			
+		}
+		
+	}
+	
+	/** @return array{list<string>, list<mixed>} */
+	private function findChanges (  ): array {
+		
+		$storage = array_key_exists('storage_arr', $this->original) ? $this->storage : [];
+		
+		$keys = [];
+		
+		$data = [];
+		
+		foreach ($this as $name => $value) {
+			
+			if (in_array($name, static::RESERVED_PROPERTIES, true)) {
+				continue;
+			}
+			
+			[ $column, $value ] = $this->convertToColumn($name, $value);
+			
+			if ($column === $name and array_key_exists($name, $storage)) {
+				continue;
+			}
+			
+			if ($this->original[$column] === $value) {
+				continue;
+			}
+			
+			if ($value === null) {
+				
+				$keys[] = "`{$column}` = null";
+				
+			} else {
+				
+				$keys[] = "`{$column}` = ?";
+				
+				$data[] = $value;
+				
+			}
+			
+		}
+		
+		return [ $keys, $data ];
+		
+	}
+	
+	/** @return array{string, mixed} */
+	private function convertToColumn ( string $name, mixed $value ): array {
+		
+		if ($value instanceof StoredObject) {
+			return [ $name.'_obj', (string)$value ];
+		}
+		
+		if (is_array($value)) {
+			return [ $name.'_arr', !empty($value) ? json_encode($value, static::JSON_OPTIONS) : null ];
+		}
+		
+		return [ $name, $value ];
+		
+	}
+	
 	protected function storeOriginal (  ): void {
 		
 		foreach ($this as $name => $value) {
@@ -280,19 +294,7 @@ abstract class StoredObject {
 				continue;
 			}
 			
-			if ($value instanceof StoredObject) {
-				
-				$name .= '_obj';
-				
-				$value = (string)$value;
-				
-			} elseif (is_array($value)) {
-				
-				$name .= '_arr';
-				
-				$value = !empty($value) ? json_encode($value, static::JSON_OPTIONS) : null;
-				
-			}
+			[ $name, $value ] = $this->convertToColumn($name, $value);
 			
 			if (substr($name, -4) === '_obj' or substr($name, -4) === '_arr') {
 				unset($this->$name);

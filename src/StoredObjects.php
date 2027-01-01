@@ -248,6 +248,16 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
+	private function validateOperator ( mixed $operator ): string {
+		
+		if (!in_array($operator, static::ALLOWED_OPERATORS, true)) {
+			throw new InvalidArgumentException('Invalid operator');
+		}
+		
+		return $operator;
+		
+	}
+	
 	private function processWhereClause ( string $prefix, mixed ...$values ): self {
 		
 		if (!in_array($prefix, static::ALLOWED_JOINERS, true)) {
@@ -256,17 +266,11 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		
-		$negative = '';
-		
 		$operator = '=';
 		
 		if (count($values) > 1) {
 			
-			$operator = array_shift($values);
-			
-			if (!in_array($operator, static::ALLOWED_OPERATORS, true)) {
-				throw new InvalidArgumentException('Invalid operator');
-			}
+			$operator = $this->validateOperator(array_shift($values));
 			
 			if ($operator[0] === '!') {
 				
@@ -284,31 +288,17 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			
 		}
 		
-		$data = array_shift($values);
+		[ $column, $data ] = $this->convertCondition($column, array_shift($values));
 		
 		$value = '?';
 		
-		if ($data instanceof StoredObject) {
-			
-			$column .= '_obj';
-			
-			$data = (string)$data;
-			
-		} elseif ($data === null) {
+		if ($data === null) {
 			
 			$value = 'null';
 			
 			$operator = 'is';
 			
-		} elseif ($column === 'update') {
-			
-			$sibling = static::SIBLING;
-			
-			$data -= $sibling::TIMESTAMP_WASTE_DISPOSAL;
-			
-		}
-		
-		if ($data !== null) {
+		} else {
 			
 			$this->_where['data'][] = $data;
 			
@@ -317,6 +307,21 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		$this->_where['sql'][] = sprintf(static::SQL_WHERE, $prefix, $column, $operator, $value);
 		
 		return $this;
+		
+	}
+	
+	/** @return array{string, mixed} */
+	private function convertCondition ( string $column, mixed $data ): array {
+		
+		if ($data instanceof StoredObject) {
+			return [ $column.'_obj', (string)$data ];
+		}
+		
+		if ($column === 'update' and $data !== null) {
+			return [ $column, $data - (static::SIBLING)::TIMESTAMP_WASTE_DISPOSAL ];
+		}
+		
+		return [ $column, $data ];
 		
 	}
 	
