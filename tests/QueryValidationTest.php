@@ -4,48 +4,99 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use Closure;
 use database_connection;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use stored_objects;
 
 #[CoversClass(stored_objects::class)]
 final class QueryValidationTest extends TestCase
 {
-    #[DataProvider('invalidQueries')]
-    public function testRejectsInvalidInput(Closure $buildQuery, string $message): void
+    #[TestWith(['desc; drop'])]
+    #[TestWith(['DESC'])]
+    #[TestWith([''])]
+    public function testOrderRejectsInvalidDirection(string $direction): void
     {
         $query = $this->createQuery();
 
         $this->expectException(InvalidArgumentException::class);
-        $this->expectExceptionMessage($message);
+        $this->expectExceptionMessage('Invalid order direction');
 
-        $buildQuery($query);
+        $query->order('id', $direction);
     }
 
-    /** @return iterable<string, array{Closure(stored_objects): stored_objects, string}> */
-    public static function invalidQueries(): iterable
+    #[TestWith(['= 1 or 1 ='])]
+    #[TestWith(['like'])]
+    public function testWhereRejectsInvalidOperator(string $operator): void
     {
-        $direction = 'Invalid order direction';
-        $column = 'Invalid column name';
-        $operator = 'Invalid operator';
+        $query = $this->createQuery();
 
-        yield 'order direction with sql' => [fn (stored_objects $query) => $query->order('id', 'desc; drop'), $direction];
-        yield 'order direction in uppercase' => [fn (stored_objects $query) => $query->order('id', 'DESC'), $direction];
-        yield 'order column with backtick' => [fn (stored_objects $query) => $query->order('id` desc; -- '), $column];
-        yield 'order column with newline' => [fn (stored_objects $query) => $query->order("id\n"), $column];
-        yield 'order column with dot' => [fn (stored_objects $query) => $query->order('table.id'), $column];
-        yield 'group column with backtick' => [fn (stored_objects $query) => $query->group('a`,`b'), $column];
-        yield 'group column empty' => [fn (stored_objects $query) => $query->group(''), $column];
-        yield 'where column with sql' => [fn (stored_objects $query) => $query->where('a` = 1 or 1 = 1 -- ', 1), $column];
-        yield 'and column with space' => [fn (stored_objects $query) => $query->and('b c', 1), $column];
-        yield 'or column with backtick' => [fn (stored_objects $query) => $query->or('b`', 1), $column];
-        yield 'xor column with backtick' => [fn (stored_objects $query) => $query->xor('b`', 1), $column];
-        yield 'where operator with sql' => [fn (stored_objects $query) => $query->where('a', '= 1 or 1 =', 1), $operator];
-        yield 'where operator not listed' => [fn (stored_objects $query) => $query->where('a', 'like', 1), $operator];
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid operator');
+
+        $query->where('id', $operator, 1);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testOrderRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->order($column);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testGroupRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->group($column);
+    }
+
+    #[DataProvider('invalidColumns')]
+    public function testWhereRejectsInvalidColumn(string $column): void
+    {
+        $query = $this->createQuery();
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->where($column, 1);
+    }
+
+    #[TestWith(['and'])]
+    #[TestWith(['or'])]
+    #[TestWith(['xor'])]
+    public function testJoinersRejectInvalidColumn(string $joiner): void
+    {
+        $query = $this->createQuery()->where('id', 1);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Invalid column name');
+
+        $query->$joiner('id` = 1 -- ', 1);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function invalidColumns(): array
+    {
+        return [
+            'empty' => [''],
+            'space' => ['first name'],
+            'dot' => ['table.id'],
+            'newline' => ["id\n"],
+            'backtick' => ['id`'],
+            'sql' => ['id` = 1 or 1 = 1 -- '],
+        ];
     }
 
     #[DataProvider('allowedOperators')]
@@ -56,20 +107,22 @@ final class QueryValidationTest extends TestCase
         self::assertSame("select * from `test_objects` {$condition}", (string) $query);
     }
 
-    /** @return iterable<string, array{string, string}> */
-    public static function allowedOperators(): iterable
+    /** @return array<string, array{string, string}> */
+    public static function allowedOperators(): array
     {
-        yield 'equal' => ['=', 'where `a` = ?'];
-        yield 'not equal' => ['!=', 'where not `a` = ?'];
-        yield 'like' => ['~', 'where `a` like ?'];
-        yield 'not like' => ['!~', 'where not `a` like ?'];
-        yield 'less than' => ['<', 'where `a` < ?'];
-        yield 'greater than' => ['>', 'where `a` > ?'];
-        yield 'less than or equal' => ['<=', 'where `a` <= ?'];
-        yield 'greater than or equal' => ['>=', 'where `a` >= ?'];
-        yield 'bitwise and' => ['&', 'where `a` & ?'];
-        yield 'bitwise or' => ['|', 'where `a` | ?'];
-        yield 'bitwise xor' => ['^', 'where `a` ^ ?'];
+        return [
+            'equal' => ['=', 'where `a` = ?'],
+            'not equal' => ['!=', 'where not `a` = ?'],
+            'like' => ['~', 'where `a` like ?'],
+            'not like' => ['!~', 'where not `a` like ?'],
+            'less than' => ['<', 'where `a` < ?'],
+            'greater than' => ['>', 'where `a` > ?'],
+            'less than or equal' => ['<=', 'where `a` <= ?'],
+            'greater than or equal' => ['>=', 'where `a` >= ?'],
+            'bitwise and' => ['&', 'where `a` & ?'],
+            'bitwise or' => ['|', 'where `a` | ?'],
+            'bitwise xor' => ['^', 'where `a` ^ ?'],
+        ];
     }
 
     public function testBuildsCombinedQuery(): void
