@@ -59,7 +59,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function group ( string $group ): self {
+	public function group ( string $group ): static {
 		
 		$this->_group[] = '`'.$this->validateIdentifier($group).'`';
 		
@@ -69,31 +69,31 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function where ( mixed ...$values ): self {
+	public function where ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('where', ...$values);
 		
 	}
 	
-	public function and ( mixed ...$values ): self {
+	public function and ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('and', ...$values);
 		
 	}
 	
-	public function or ( mixed ...$values ): self {
+	public function or ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('or', ...$values);
 		
 	}
 	
-	public function xor ( mixed ...$values ): self {
+	public function xor ( mixed ...$values ): static {
 		
 		return $this->processWhereClause('xor', ...$values);
 		
 	}
 	
-	public function order ( string $by, string $order = 'asc' ): self {
+	public function order ( string $by, string $order = 'asc' ): static {
 		
 		if (!in_array($order, ['asc', 'desc'], true)) {
 			throw new InvalidArgumentException('Invalid order direction');
@@ -109,7 +109,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function limit ( int $count = 30, int $offset = 0 ): self {
+	public function limit ( int $count = 30, int $offset = 0 ): static {
 		
 		$this->_limit['count'] = $count;
 		
@@ -167,7 +167,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function count (  ): int {
 		
-		if (!empty($this->_count)) {
+		if ($this->_count !== false) {
 			
 			return $this->_count;
 			
@@ -319,7 +319,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function processWhereClause ( string $prefix, mixed ...$values ): self {
+	private function processWhereClause ( string $prefix, mixed ...$values ): static {
 		
 		if (!in_array($prefix, static::ALLOWED_JOINERS, true)) {
 			throw new InvalidArgumentException('Invalid joiner');
