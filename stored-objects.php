@@ -7,6 +7,8 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	const allowed_joiners = ['where','or','and','xor'];
 	const allowed_operators = ['=','!=','~','!~','<','>','<=','>=','&','~','|','^'];
 	
+	const identifier_pattern = '/^[A-Za-z0-9_]+$/D';
+	
 	const sql_select = 'select %s from `%s` ';
 	const sql_where = '%s `%s` %s %s';
 	const sql_group_by = ' group by %s';
@@ -63,7 +65,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public function group ( string $group ): self {
 		
-		$this->_group[] = '`'.$group.'`';
+		$this->_group[] = '`'.$this->validate_identifier($group).'`';
 		
 		return $this;
 		
@@ -97,9 +99,11 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	public function order ( string $by, string $order = 'asc' ): self {
 		
-		assert(in_array($order, ['asc', 'desc'], true));
+		if (!in_array($order, ['asc', 'desc'], true)) {
+			throw new InvalidArgumentException('Invalid order direction');
+		}
 		
-		$this->_order['by'] = $by;
+		$this->_order['by'] = $this->validate_identifier($by);
 		
 		$this->_order['order'] = $order;
 		
@@ -289,11 +293,23 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
+	private function validate_identifier ( string $name ): string {
+		
+		if (!preg_match(static::identifier_pattern, $name)) {
+			throw new InvalidArgumentException('Invalid column name');
+		}
+		
+		return $name;
+		
+	}
+	
 	private function _process_where_clause ( string $prefix, ...$values ): self {
 		
-		assert(in_array($prefix, static::allowed_joiners, true));
+		if (!in_array($prefix, static::allowed_joiners, true)) {
+			throw new InvalidArgumentException('Invalid joiner');
+		}
 		
-		$column = array_shift($values);
+		$column = $this->validate_identifier(array_shift($values));
 		
 		$negative = '';
 		
@@ -303,7 +319,9 @@ abstract class stored_objects implements SeekableIterator,Countable {
 			
 			$operator = array_shift($values);
 			
-			assert(in_array($operator, static::allowed_operators, true));
+			if (!in_array($operator, static::allowed_operators, true)) {
+				throw new InvalidArgumentException('Invalid operator');
+			}
 			
 			if ($operator[0] === '!') {
 				
@@ -371,7 +389,9 @@ abstract class stored_objects implements SeekableIterator,Countable {
 	
 	private function build_sql ( string $type = 'select' ) {
 		
-		assert(in_array($type, ['select', 'count'], true));
+		if (!in_array($type, ['select', 'count'], true)) {
+			throw new InvalidArgumentException('Invalid query type');
+		}
 		
 		$type = ($type === 'count') ? 'count(*)' : '*';
 		
