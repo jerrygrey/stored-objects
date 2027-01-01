@@ -468,7 +468,7 @@ final class ErrorHandlingTest extends TestCase {
 		$database = new DatabaseConnection();
 		$statement = $database->query('select 5 as `_position`');
 		
-		self::assertSame(5, $statement->fetchObject(TestObjects::class, [$database])->_position);
+		self::assertSame(5, $statement->fetchObject(TestObjects::class, [$database])->key());
 		
 	}
 	
