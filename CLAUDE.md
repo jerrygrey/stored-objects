@@ -112,3 +112,4 @@ This file contains a growing ruleset that improves over time. **At session start
 10. [TOOL] Always use the `sqids/sqids` Composer package for tokens, never a bundled or custom Sqids class - user preference.
 11. [TOOL] Always use the latest MariaDB version (`mariadb:latest`) in CI, never pin an older release - user preference.
 12. [PROCESS] Always re-read `CLAUDE.md` after fetching `main` and before committing - because its rules can change during a session, and a new one was missed in PR 12.
+13. [ARCH] Always load `_arr` columns as normal properties together with the object, never return references from `__get()` to make changes to unread arrays work - user preference in PR 32.

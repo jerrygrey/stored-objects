@@ -632,6 +632,62 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLoadingRowWithoutIdAddsNoRow (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$this->objects()->where('number', 1)->one();
+		
+		self::assertCount(3, $this->objects());
+		
+	}
+	
+	public function testLoadingRowWithoutIdSavesItsToken (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		
+		self::assertSame(TestObject::encodeToken(1, TestObject::ALPHABET_WITHOUT_UPPERCASE), $object->id);
+		self::assertSame(1, $this->row($object->id)['number']);
+		
+	}
+	
+	public function testStoresChangeToRowLoadedWithoutId (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertSame('changed', $this->row($object->id)['string']);
+		
+	}
+	
+	public function testCreatesObjectWithOwnId (  ): void {
+		
+		$this->createObjectWithOwnId();
+		
+		self::assertSame(4, $this->row('own')['ai']);
+		
+	}
+	
+	public function testDuplicateOwnIdAddsNoRow (  ): void {
+		
+		$this->database->query('alter table `test_objects` add unique key (`id`(32))');
+		$this->createObjectWithOwnId();
+		$this->expectErrorLog();
+		
+		try {
+			$this->createObjectWithOwnId();
+			self::fail('Expected the duplicate to be rejected');
+		} catch (DatabaseException) {
+			self::assertCount(4, $this->objects());
+		}
+		
+	}
+	
 	public function testStoresRelationsArraysAndStorage (  ): void {
 		
 		$object = $this->object('a');
@@ -838,6 +894,95 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLoadingKeepsInvalidStorage (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"extra\":' where `id` = 'a'");
+		
+		$this->object('a')->store();
+		
+		self::assertSame('{"extra":', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testLoadingKeepsStorageThatIsNotAnArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '5' where `id` = 'a'");
+		
+		$this->object('a')->store();
+		
+		self::assertSame('5', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testLoadingKeepsStorageFormatting (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"extra\": {}}' where `id` = 'a'");
+		
+		$this->object('a')->store();
+		
+		self::assertSame('{"extra": {}}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testReadingKeepsInvalidArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\", \"tw' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		self::assertSame([], $object->array);
+		$object->store();
+		
+		self::assertSame('["one", "tw', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testReadingKeepsArrayFormatting (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"a/b\", \"c\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		self::assertSame(['a/b', 'c'], $object->array);
+		$object->store();
+		
+		self::assertSame('["a/b", "c"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testOtherChangeKeepsInvalidStorage (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"extra\":' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->number = 9;
+		$object->store();
+		
+		self::assertSame('{"extra":', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testStoresNewArrayOverInvalidArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\", \"tw' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array = ['new'];
+		$object->store();
+		
+		self::assertSame('["new"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testStoringWholeFloatTwiceKeepsUpdateTime (  ): void {
+		
+		$object = $this->object('a');
+		$object->array = [1.0];
+		$object->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 50);
+		$object->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 60);
+		
+		self::assertSame(50, $this->row('a')['update']);
+		
+	}
+	
 	public function testStoresChangedExtraPropertyAfterReload (  ): void {
 		
 		$object = $this->object('a');
@@ -862,6 +1007,70 @@ final class DatabaseTest extends TestCase {
 		$object->store();
 		
 		self::assertSame('{"extra":"second"}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testAppendsToLoadedArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array[] = 'two';
+		$object->store();
+		
+		self::assertSame('["one","two"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsInsideLoadedArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '{\"key\":[\"one\"]}' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array['key'][] = 'two';
+		$object->store();
+		
+		self::assertSame('{"key":["one","two"]}', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsToEmptyArrayColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->array[] = 'one';
+		$object->store();
+		
+		self::assertSame('["one"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsToArrayAfterStoring (  ): void {
+		
+		$object = $this->object('a');
+		$object->array = ['one'];
+		$object->store();
+		$object->array[] = 'two';
+		$object->store();
+		
+		self::assertSame('["one","two"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testLoadsArrayWithObject (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\"]' where `id` = 'a'");
+		
+		self::assertSame(['one'], get_object_vars($this->object('a'))['array']);
+		
+	}
+	
+	public function testLoadingKeepsArrayFormatting (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"a/b\", \"c\"]' where `id` = 'a'");
+		
+		$this->object('a')->store();
+		
+		self::assertSame('["a/b", "c"]', $this->row('a')['array_arr']);
 		
 	}
 	
@@ -1260,6 +1469,18 @@ final class DatabaseTest extends TestCase {
 		$this->expectErrorLog();
 		
 		$this->database->query('select 1; select 2');
+		
+	}
+	
+	private function createObjectWithOwnId (  ): StoredObject {
+		
+		return new class ($this->database) extends StoredObject {
+			
+			protected const TABLE_NAME = 'test_objects';
+			
+			public ?string $id = 'own';
+			
+		};
 		
 	}
 	

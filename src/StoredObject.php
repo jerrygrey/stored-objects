@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionNamedType;
+use ReflectionProperty;
 use Sqids\Sqids;
 use UnexpectedValueException;
 
@@ -22,6 +23,7 @@ abstract class StoredObject {
 	const int JSON_OPTIONS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
 	
 	const string SQL_INSERT = 'insert into `%s` set `ai` = DEFAULT, `update` = %d';
+	const string SQL_INSERT_WITH_ID = 'insert into `%s` set `ai` = DEFAULT, `update` = %d, `id` = ?';
 	const string SQL_IDENT = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
 	const string SQL_UPDATE = 'update `%s` set %s = ? where `id` = ?';
 	const string SQL_DELETE = 'delete from `%s` where `id` = ?';
@@ -55,7 +57,7 @@ abstract class StoredObject {
 		$object = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
 		
 		foreach ($row as $name => $value) {
-			$object->$name = $value;
+			$object->$name = static::convertToProperty((string)$name, $value);
 		}
 		
 		$object->__construct($database);
@@ -66,7 +68,9 @@ abstract class StoredObject {
 	
 	public function __destruct (  ) {
 		
-		$this->store();
+		if ($this->database !== null) {
+			$this->store();
+		}
 		
 		$this->clear();
 		
@@ -106,13 +110,7 @@ abstract class StoredObject {
 		
 		if (array_key_exists($array, $this->original)) {
 			
-			$this->$name = json_decode(
-				$this->original[$array] ?? '[]', true
-			);
-			
-			if (!is_array($this->$name)) {
-				$this->$name = [];
-			}
+			$this->$name = $this->decodeArray($this->original[$array]);
 			
 			return $this->$name;
 			
@@ -209,6 +207,23 @@ abstract class StoredObject {
 		}
 		
 		$this->original = [];
+		
+	}
+	
+	/** Converts the numbers and text that the database returns for `bool` and `float` properties. */
+	private static function convertToProperty ( string $name, mixed $value ): mixed {
+		
+		if ($value === null or !property_exists(static::class, $name)) {
+			return $value;
+		}
+		
+		$type = (new ReflectionProperty(static::class, $name))->getType();
+		
+		return match ($type instanceof ReflectionNamedType ? $type->getName() : null) {
+			'bool' => (bool)$value,
+			'float' => (float)$value,
+			default => $value
+		};
 		
 	}
 	
@@ -309,7 +324,7 @@ abstract class StoredObject {
 		
 		$original = $this->original;
 		
-		$storage = json_decode($original['storage_arr'] ?? '[]', true) ?? [];
+		$storage = $this->decodeArray($original['storage_arr'] ?? null);
 		
 		$old = $this->findOldValues($storage);
 		
@@ -350,9 +365,15 @@ abstract class StoredObject {
 				continue;
 			}
 			
+			$array = is_array($value) ? $value : null;
+			
 			[ $column, $value ] = $this->convertToColumn($name, $value);
 			
 			if (($original[$column] ?? null) === $value) {
+				continue;
+			}
+			
+			if ($array !== null and $this->decodeArray($original[$column] ?? null) === $array) {
 				continue;
 			}
 			
@@ -375,6 +396,14 @@ abstract class StoredObject {
 		}
 		
 		return [ $keys, $data ];
+		
+	}
+	
+	private function decodeArray ( ?string $json ): array {
+		
+		$array = json_decode($json ?? '[]', true);
+		
+		return is_array($array) ? $array : [];
 		
 	}
 	
@@ -417,6 +446,8 @@ abstract class StoredObject {
 			
 		}
 		
+		$this->loadArrays();
+		
 		if (array_key_exists('storage_arr', $this->original)) {
 			
 			$this->restoreStorage();
@@ -451,13 +482,39 @@ abstract class StoredObject {
 		
 	}
 	
+	private function loadArrays (  ): void {
+		
+		foreach ($this->original as $column => $value) {
+			
+			$name = substr($column, 0, -4);
+			
+			if (str_ends_with($column, '_arr') and !property_exists($this, $name)) {
+				$this->$name = $this->decodeArray($value);
+			}
+			
+		}
+		
+	}
+	
 	protected function createIdent ( bool $force = false ): string {
 		
-		if (!$force and !empty($this->id) and !empty($this->ai)) {
-			return $this->id;
+		if (!$force and !empty($this->ai)) {
+			return !empty($this->id) ? $this->id : $this->assignToken();
 		}
 		
 		$this->update = time() - static::TIMESTAMP_WASTE_DISPOSAL;
+		
+		if (!$force and !empty($this->id)) {
+			
+			$this->database->executeStatement(
+				sprintf(static::SQL_INSERT_WITH_ID, static::TABLE_NAME, $this->update), [ $this->id ]
+			);
+			
+			$this->ai = (int)$this->database->lastInsertId();
+			
+			return $this->id;
+			
+		}
 		
 		$this->database->query(
 			sprintf(static::SQL_INSERT, static::TABLE_NAME, $this->update)
@@ -465,20 +522,21 @@ abstract class StoredObject {
 		
 		$this->ai = (int)$this->database->lastInsertId();
 		
-		if ($force or empty($this->id)) {
-			
-			$this->id = static::encodeToken(
-				$this->ai,
-				static::ALPHABET_WITHOUT_UPPERCASE
-			);
-			
-		}
+		return $this->assignToken();
+		
+	}
+	
+	private function assignToken (  ): string {
+		
+		$token = static::encodeToken($this->ai, static::ALPHABET_WITHOUT_UPPERCASE);
 		
 		$this->database->executeStatement(
-			sprintf(static::SQL_IDENT, static::TABLE_NAME), [ $this->id, $this->ai ]
+			sprintf(static::SQL_IDENT, static::TABLE_NAME), [ $token, $this->ai ]
 		);
 		
-		return $this->id;
+		$this->id = $token;
+		
+		return $token;
 		
 	}
 	
