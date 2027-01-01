@@ -22,6 +22,7 @@ abstract class StoredObject {
 	const JSON_OPTIONS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
 	
 	const SQL_INSERT = 'insert into `%s` set `ai` = DEFAULT, `update` = %d';
+	const SQL_INSERT_WITH_ID = 'insert into `%s` set `ai` = DEFAULT, `update` = %d, `id` = ?';
 	const SQL_IDENT = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
 	const SQL_UPDATE = 'update `%s` set %s = ? where `id` = ?';
 	const SQL_DELETE = 'delete from `%s` where `id` = ?';
@@ -414,11 +415,23 @@ abstract class StoredObject {
 	
 	protected function createIdent ( bool $force = false ): string {
 		
-		if (!$force and !empty($this->id) and !empty($this->ai)) {
-			return $this->id;
+		if (!$force and !empty($this->ai)) {
+			return !empty($this->id) ? $this->id : $this->assignToken();
 		}
 		
 		$this->update = $_SERVER['REQUEST_TIME'] - static::TIMESTAMP_WASTE_DISPOSAL;
+		
+		if (!$force and !empty($this->id)) {
+			
+			$this->database->executeStatement(
+				sprintf(static::SQL_INSERT_WITH_ID, static::TABLE_NAME, $this->update), [ $this->id ]
+			);
+			
+			$this->ai = (int)$this->database->lastInsertId();
+			
+			return $this->id;
+			
+		}
 		
 		$this->database->query(
 			sprintf(static::SQL_INSERT, static::TABLE_NAME, $this->update)
@@ -426,20 +439,21 @@ abstract class StoredObject {
 		
 		$this->ai = (int)$this->database->lastInsertId();
 		
-		if ($force or empty($this->id)) {
-			
-			$this->id = static::encodeToken(
-				$this->ai,
-				static::ALPHABET_WITHOUT_UPPERCASE
-			);
-			
-		}
+		return $this->assignToken();
+		
+	}
+	
+	private function assignToken (  ): string {
+		
+		$token = static::encodeToken($this->ai, static::ALPHABET_WITHOUT_UPPERCASE);
 		
 		$this->database->executeStatement(
-			sprintf(static::SQL_IDENT, static::TABLE_NAME), [ $this->id, $this->ai ]
+			sprintf(static::SQL_IDENT, static::TABLE_NAME), [ $token, $this->ai ]
 		);
 		
-		return $this->id;
+		$this->id = $token;
+		
+		return $token;
 		
 	}
 	
