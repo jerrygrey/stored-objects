@@ -156,9 +156,9 @@ abstract class StoredObject {
 		
 		$this->collectStorage();
 		
-		[ $keys, $data ] = $this->findChanges();
+		if (empty($this->findChanges($this->originalWithOldValues())[0])) return;
 		
-		if (empty($keys)) return;
+		[ $keys, $data ] = $this->findChanges($this->original);
 		
 		$this->update = !empty($override) ? $override : $_SERVER['REQUEST_TIME'];
 		
@@ -228,15 +228,7 @@ abstract class StoredObject {
 				continue;
 			}
 			
-			if (array_key_exists($name, $this->original)) {
-				continue;
-			}
-			
-			if (array_key_exists($name.'_obj', $this->original)) {
-				continue;
-			}
-			
-			if (array_key_exists($name.'_arr', $this->original)) {
+			if ($this->hasColumn($name)) {
 				continue;
 			}
 			
@@ -246,8 +238,62 @@ abstract class StoredObject {
 		
 	}
 	
+	private function hasColumn ( string $name ): bool {
+		
+		return array_key_exists($name, $this->original)
+			or array_key_exists($name.'_obj', $this->original)
+			or array_key_exists($name.'_arr', $this->original);
+		
+	}
+	
+	/** @return array<string, mixed> values in `storage_arr` that now have their own column */
+	private function findOldValues ( array $storage ): array {
+		
+		$old = [];
+		
+		foreach ($storage as $name => $value) {
+			
+			[ $column ] = $this->convertToColumn((string)$name, $value);
+			
+			if (array_key_exists($column, $this->original)) {
+				$old[$name] = is_bool($value) ? (int)$value : $value;
+			}
+			
+		}
+		
+		return $old;
+		
+	}
+	
+	/** @return array<string, mixed> */
+	private function originalWithOldValues (  ): array {
+		
+		$original = $this->original;
+		
+		$storage = json_decode($original['storage_arr'] ?? '[]', true) ?? [];
+		
+		$old = $this->findOldValues($storage);
+		
+		if (empty($old)) {
+			return $original;
+		}
+		
+		foreach ($old as $name => $value) {
+			
+			[ $column, $value ] = $this->convertToColumn((string)$name, $value);
+			
+			$original[$column] ??= $value;
+			
+		}
+		
+		[ , $original['storage_arr'] ] = $this->convertToColumn('storage', array_diff_key($storage, $old));
+		
+		return $original;
+		
+	}
+	
 	/** @return array{list<string>, list<mixed>} */
-	private function findChanges (  ): array {
+	private function findChanges ( array $original ): array {
 		
 		$storage = array_key_exists('storage_arr', $this->original) ? $this->storage : [];
 		
@@ -261,13 +307,13 @@ abstract class StoredObject {
 				continue;
 			}
 			
-			if (!$value instanceof StoredObject and array_key_exists($name, $storage)) {
+			if (!$value instanceof StoredObject and array_key_exists($name, $storage) and !$this->hasColumn($name)) {
 				continue;
 			}
 			
 			[ $column, $value ] = $this->convertToColumn($name, $value);
 			
-			if (($this->original[$column] ?? null) === $value) {
+			if (($original[$column] ?? null) === $value) {
 				continue;
 			}
 			
@@ -318,7 +364,7 @@ abstract class StoredObject {
 				continue;
 			}
 			
-			if (array_key_exists($name, $storage)) {
+			if (array_key_exists($name, $storage) and !$this->hasColumn($name)) {
 				continue;
 			}
 			
@@ -334,13 +380,35 @@ abstract class StoredObject {
 		
 		if (array_key_exists('storage_arr', $this->original)) {
 			
-			foreach ($this->storage as $name => $value) {
-				
+			$this->restoreStorage();
+			
+		}
+		
+	}
+	
+	private function restoreStorage (  ): void {
+		
+		$old = $this->findOldValues($this->storage);
+		
+		foreach ($old as $name => $value) {
+			
+			[ $column ] = $this->convertToColumn((string)$name, $value);
+			
+			if ($this->original[$column] === null) {
 				$this->$name = $value;
-				
 			}
 			
 		}
+		
+		foreach ($this->storage as $name => $value) {
+			
+			if (!$this->hasColumn((string)$name)) {
+				$this->$name = $value;
+			}
+			
+		}
+		
+		$this->storage = array_diff_key($this->storage, $old);
 		
 	}
 	
