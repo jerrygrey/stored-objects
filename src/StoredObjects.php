@@ -70,8 +70,6 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function where ( mixed ...$values ): self {
 		
-		$this->_where = [ 'sql' => [], 'data' => [] ];
-		
 		return $this->processWhereClause('where', ...$values);
 		
 	}
@@ -322,7 +320,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			throw new InvalidArgumentException('Invalid joiner');
 		}
 		
-		$this->resetResult();
+		$joiner = $prefix;
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		
@@ -354,13 +352,19 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		[ $column, $data ] = $this->convertCondition($column, array_shift($values));
 		
+		if ($data === null and $operator !== '=') {
+			throw new InvalidArgumentException('Invalid operator for null');
+		}
+		
+		$this->resetResult();
+		
+		if ($joiner === 'where') {
+			$this->_where = [ 'sql' => [], 'data' => [] ];
+		}
+		
 		$value = '?';
 		
 		if ($data === null) {
-			
-			if ($operator !== '=') {
-				throw new InvalidArgumentException('Invalid operator for null');
-			}
 			
 			$value = 'null';
 			

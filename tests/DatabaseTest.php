@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use InvalidArgumentException;
 use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -1610,6 +1611,21 @@ final class DatabaseTest extends TestCase {
 		$this->objects()->where('number', '>', 1)->delete();
 		
 		self::assertSame([1], $this->numbers($this->objects()));
+		
+	}
+	
+	public function testDeleteAfterRejectedWhereKeepsOtherRows (  ): void {
+		
+		$objects = $this->objects()->where('number', 3);
+		
+		try {
+			$objects->where('number', 'like', 1);
+			self::fail('Expected the condition to be rejected');
+		} catch (InvalidArgumentException) {
+			$objects->delete();
+		}
+		
+		self::assertSame([1, 2], $this->numbers($this->objects()));
 		
 	}
 	
