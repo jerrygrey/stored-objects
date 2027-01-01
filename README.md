@@ -74,7 +74,7 @@ create table `posts` (
 
 | Column | Purpose |
 | --- | --- |
-| `id`, `ai`, `update` | Required. The library fills them in: a short text ID, the row number and the time of the last change. |
+| `id`, `ai`, `update` | Required. The library fills them in: a short text ID, the row number and the time of the last change. The ID can't be changed. |
 | `*_obj` | A reference to another object. `author_obj` becomes `$post->author`. |
 | `*_arr` | An array, saved as JSON. `tags_arr` becomes `$post->tags`. |
 | `storage_arr` | Optional. Holds [extra properties](#extra-properties). |

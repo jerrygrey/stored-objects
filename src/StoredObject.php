@@ -31,7 +31,7 @@ abstract class StoredObject {
 	const ALPHABET_WITHOUT_UPPERCASE = 'abcdefghijklmnopqrstuvwxyz1234567890';
 	const ALPHABET_WITH_UPPERCASE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
 	
-	public ?string $id = null;
+	public protected(set) ?string $id = null;
 	public ?int $update = null;
 	
 	protected ?int $ai = null;
