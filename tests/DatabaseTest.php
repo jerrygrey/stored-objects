@@ -694,6 +694,159 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testReadsOldValueWhileColumnIsEmpty (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		self::assertSame('old', $this->object('a')->title);
+		
+	}
+	
+	public function testReadsOldArrayWhileColumnIsEmpty (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		self::assertSame(['old'], $this->object('a')->tags);
+		
+	}
+	
+	public function testReadsFilledColumnOverOldValue (  ): void {
+		
+		$this->addColumnsForOldValues();
+		$this->database->query("update `test_objects` set `title` = 'column', `tags_arr` = '[\"column\"]' where `id` = 'a'");
+		
+		self::assertSame('column', $this->object('a')->title);
+		
+	}
+	
+	public function testReadsFilledArrayColumnOverOldValue (  ): void {
+		
+		$this->addColumnsForOldValues();
+		$this->database->query("update `test_objects` set `title` = 'column', `tags_arr` = '[\"column\"]' where `id` = 'a'");
+		
+		self::assertSame(['column'], $this->object('a')->tags);
+		
+	}
+	
+	public function testStoresNewValueInAddedColumn (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->title = 'changed';
+		$object->store();
+		
+		self::assertSame('changed', $this->row('a')['title']);
+		
+	}
+	
+	public function testStoresNewArrayInAddedColumn (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->tags = ['changed'];
+		$object->store();
+		
+		self::assertSame('["changed"]', $this->row('a')['tags_arr']);
+		
+	}
+	
+	public function testStoresNullInsteadOfOldValue (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->title = null;
+		$object->store();
+		
+		self::assertNull($this->object('a')->title);
+		
+	}
+	
+	public function testMovesOldValuesWithAnotherChange (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->number = 9;
+		$object->store();
+		
+		$row = $this->row('a');
+		self::assertSame('old', $row['title']);
+		self::assertSame('["old"]', $row['tags_arr']);
+		self::assertSame('{"extra":"kept"}', $row['storage_arr']);
+		
+	}
+	
+	public function testMovingKeepsFilledColumn (  ): void {
+		
+		$this->addColumnsForOldValues();
+		$this->database->query("update `test_objects` set `title` = 'column', `tags_arr` = '[\"column\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->number = 9;
+		$object->store();
+		
+		$row = $this->row('a');
+		self::assertSame('column', $row['title']);
+		self::assertSame('{"extra":"kept"}', $row['storage_arr']);
+		
+	}
+	
+	public function testMovesOldValuesWithChangedExtraProperty (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->extra = 'changed';
+		$object->store();
+		
+		$row = $this->row('a');
+		self::assertSame('old', $row['title']);
+		self::assertSame('{"extra":"changed"}', $row['storage_arr']);
+		
+	}
+	
+	public function testLoadingDoesNotMoveOldValues (  ): void {
+		
+		$this->addColumnsForOldValues();
+		$row = $this->row('a');
+		
+		$this->object('a')->store();
+		
+		self::assertSame($row, $this->row('a'));
+		
+	}
+	
+	public function testMovesOldFalseIntoNumberColumn (  ): void {
+		
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"flag\":false}' where `id` = 'a'");
+		$this->database->query('alter table `test_objects` add `flag` tinyint');
+		
+		$object = $this->object('a');
+		$object->number = 9;
+		$object->store();
+		
+		self::assertSame(0, $this->row('a')['flag']);
+		
+	}
+	
+	public function testKeepsOldValueThatDoesNotFitColumn (  ): void {
+		
+		$this->addColumnsForOldValues();
+		$this->database->query("update `test_objects` set `storage_arr` = '{\"title\":[\"old\"]}' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->title = 'changed';
+		$object->store();
+		
+		$row = $this->row('a');
+		self::assertSame('changed', $row['title']);
+		self::assertSame('{"title":["old"]}', $row['storage_arr']);
+		
+	}
+	
 	public function testStoreWithUnchangedExtraPropertyKeepsUpdateTime (  ): void {
 		
 		$object = $this->object('a');
@@ -833,6 +986,18 @@ final class DatabaseTest extends TestCase {
 		$this->expectErrorLog();
 		
 		$this->database->query('select 1; select 2');
+		
+	}
+	
+	private function addColumnsForOldValues (  ): void {
+		
+		$object = $this->object('a');
+		$object->title = 'old';
+		$object->tags = ['old'];
+		$object->extra = 'kept';
+		$object->store();
+		
+		$this->database->query('alter table `test_objects` add `title` text, add `tags_arr` text');
 		
 	}
 	
