@@ -244,6 +244,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function delete (  ): void {
 		
+		$this->_seek = 0;
+		
 		foreach ($this as $object) {
 			
 			$object->delete();
@@ -269,6 +271,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		$this->_loaded = false;
 		
 		$this->_count = false;
+		
+		$this->_seek = 0;
 		
 	}
 	

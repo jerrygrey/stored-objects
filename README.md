@@ -226,7 +226,7 @@ A condition takes a column and a value, with an optional operator between them:
 
 To search by reference, pass the object: `posts($database)->where('author', $user)`.
 
-Rows are loaded when you first use them, and then kept. Changing the query loads them again.
+Rows are loaded when you first use them, and then kept. Changing the query loads them again and undoes `seek()`.
 
 ## Errors
 
