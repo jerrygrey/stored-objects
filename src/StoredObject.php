@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace StoredObjects;
 
 use AllowDynamicProperties;
+use InvalidArgumentException;
 use ReflectionClass;
 use Sqids\Sqids;
 
@@ -249,8 +250,12 @@ abstract class StoredObject {
 			
 			[ $column, $value ] = $this->convertToColumn($name, $value);
 			
-			if ($this->original[$column] === $value) {
+			if (($this->original[$column] ?? null) === $value) {
 				continue;
+			}
+			
+			if (!preg_match(StoredObjects::IDENTIFIER_PATTERN, $column)) {
+				throw new InvalidArgumentException('Invalid column name');
 			}
 			
 			if ($value === null) {

@@ -111,3 +111,4 @@ This file contains a growing ruleset that improves over time. **At session start
 9. [ARCH] Always put library classes in `src/`, one class per file, under the `StoredObjects` namespace - because the old root files were moved there; where rules 1 and 7 say `stored_object` or `stored-objects.php`, read `StoredObject` and `src/StoredObjects.php`.
 10. [TOOL] Always use the `sqids/sqids` Composer package for tokens, never a bundled or custom Sqids class - user preference.
 11. [TOOL] Always use the latest MariaDB version (`mariadb:latest`) in CI, never pin an older release - user preference.
+12. [PROCESS] Always re-read `CLAUDE.md` after fetching `main` and before committing - because its rules can change during a session, and a new one was missed in PR 12.
