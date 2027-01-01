@@ -14,7 +14,7 @@ jobs:
     timeout-minutes: 10
     services:
       mariadb:
-        image: mariadb:11.8
+        image: mariadb:latest
         env:
           MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 1
           MARIADB_DATABASE: db
