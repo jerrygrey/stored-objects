@@ -44,6 +44,8 @@ $database = new DatabaseConnection();
 
 `DatabaseConnection` extends `PDO`, so you can also use it for your own queries and transactions.
 
+After a rollback, load your objects again. Objects stored during the transaction keep the rolled-back values and count them as saved, so `store()` doesn't write them again. Objects created during it no longer have a row.
+
 ## Defining your objects
 
 ### Tables
