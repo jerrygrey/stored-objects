@@ -98,3 +98,4 @@ This file contains a growing ruleset that improves over time. **At session start
 
 ## Learned Rules
 <!-- New rules are appended below this line. Do not edit above this section. -->
+1. [CODE] Always keep `__debugInfo()` in `stored_object` active, never remove it as dead code - because the user wants it available for debugging.
