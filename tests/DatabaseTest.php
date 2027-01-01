@@ -14,6 +14,7 @@ use StoredObjects\DatabaseConnection;
 use StoredObjects\DatabaseException;
 use StoredObjects\StoredObject;
 use StoredObjects\StoredObjects;
+use Tests\Fixtures\KeptObjects;
 use Tests\Fixtures\TestObject;
 use Tests\Fixtures\TestObjects;
 
@@ -1552,6 +1553,53 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testDeletesWithOneQuery (  ): void {
+		
+		$before = $this->countDeletes();
+		
+		$this->objects()->delete();
+		
+		self::assertSame(1, $this->countDeletes() - $before);
+		
+	}
+	
+	public function testDeleteRespectsOrderAndLimit (  ): void {
+		
+		$this->objects()->order('number', 'desc')->limit(1, 1)->delete();
+		
+		self::assertSame([1, 3], $this->numbers($this->objects()));
+		
+	}
+	
+	public function testDeleteRespectsGroup (  ): void {
+		
+		$this->database->query("insert into `test_objects` (`id`, `number`) values ('d', 3)");
+		
+		$this->objects()->group('number')->delete();
+		
+		self::assertSame([3], $this->numbers($this->objects()));
+		
+	}
+	
+	public function testDeleteClearsLoadedRows (  ): void {
+		
+		$objects = $this->objects();
+		$this->numbers($objects);
+		
+		$objects->delete();
+		
+		self::assertSame([], $this->numbers($objects));
+		
+	}
+	
+	public function testDeleteCallsCustomMethod (  ): void {
+		
+		new KeptObjects($this->database)->where('number', 1)->delete();
+		
+		self::assertSame('deleted', $this->objects()->where('number', 1)->one()->string);
+		
+	}
+	
 	public function testCountsNothingAfterDelete (  ): void {
 		
 		$objects = $this->objects();
@@ -1703,6 +1751,12 @@ final class DatabaseTest extends TestCase {
 		$object->store();
 		
 		$this->database->query('alter table `test_objects` add `title` text, add `tags_arr` text');
+		
+	}
+	
+	private function countDeletes (  ): int {
+		
+		return (int)$this->database->query("show session status like 'Com_delete'")->fetchColumn(1);
 		
 	}
 	
