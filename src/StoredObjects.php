@@ -148,7 +148,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		if (!$this->_loaded) {
 			
-			return $this->loadRow(0);
+			return $this->fetchRow(0);
 			
 		}
 		
@@ -166,7 +166,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 				return null;
 			}
 			
-			return $this->loadRow($count-1);
+			return $this->fetchRow($count-1);
 			
 		}
 		
@@ -260,7 +260,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function loadRow ( int $index ): ?StoredObject {
+	private function fetchRow ( int $index ): ?StoredObject {
 		
 		$limit = $this->_limit;
 		
@@ -269,12 +269,12 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		$this->_limit = [ 'count' => 1, 'offset' => $offset + $index ];
 		
 		try {
-			$this->rewind();
+			$row = $this->executeSql('select')->fetch(PDO::FETCH_ASSOC);
 		} finally {
 			$this->_limit = $limit;
 		}
 		
-		return $this->current();
+		return ($row === false) ? null : (static::SIBLING)::fromRow($this->_db['link'], $row);
 		
 	}
 	
