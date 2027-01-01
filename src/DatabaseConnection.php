@@ -1,12 +1,16 @@
 <?php
 
-use Pdo\Mysql;
+namespace StoredObjects;
 
-class database_connection extends PDO {
+use PDO;
+use Pdo\Mysql;
+use PDOStatement;
+
+class DatabaseConnection extends PDO {
 	
-	const dsn = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db';
+	const DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db';
 	
-	const options = [
+	const OPTIONS = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 		PDO::ATTR_EMULATE_PREPARES => false,
 		Mysql::ATTR_MULTI_STATEMENTS => false
@@ -15,19 +19,19 @@ class database_connection extends PDO {
 	public function __construct (  ) {
 		
 		$dsn = sprintf(
-			static::dsn,
+			static::DSN,
 			ini_get('mysqli.default_host') ?: 'localhost',
 			ini_get('mysqli.default_port'),
 			ini_get('mysqli.default_socket')
 		);
 		
 		parent::__construct(
-			$dsn, ini_get('mysqli.default_user'), ini_get('mysqli.default_pw'), static::options
+			$dsn, ini_get('mysqli.default_user'), ini_get('mysqli.default_pw'), static::OPTIONS
 		);
 		
 	}
 	
-	public function execute_statement ( string $sql, array $data ): PDOStatement {
+	public function executeStatement ( string $sql, array $data ): PDOStatement {
 		
 		$stmt = $this->prepare($sql);
 		

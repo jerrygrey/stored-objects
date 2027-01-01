@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use database_connection;
 use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use stored_object;
-use stored_objects;
+use StoredObjects\DatabaseConnection;
+use StoredObjects\StoredObject;
+use StoredObjects\StoredObjects;
 use Tests\Fixtures\TestObject;
 use Tests\Fixtures\TestObjects;
 
-#[CoversClass(database_connection::class)]
-#[CoversClass(stored_object::class)]
-#[CoversClass(stored_objects::class)]
+#[CoversClass(DatabaseConnection::class)]
+#[CoversClass(StoredObject::class)]
+#[CoversClass(StoredObjects::class)]
 #[Group('database')]
 final class DatabaseTest extends TestCase {
 	
-	private database_connection $database;
+	private DatabaseConnection $database;
 	
 	protected function setUp (  ): void {
 		
-		$this->database = new database_connection();
+		$this->database = new DatabaseConnection();
 		
 		$this->database->query(<<<'SQL'
 			create temporary table `test_objects` (
@@ -229,8 +229,8 @@ final class DatabaseTest extends TestCase {
 	private function row ( string $id ): array {
 		
 		return $this->database
-			->execute_statement('select * from `test_objects` where `id` = ?', [$id])
-			->fetch(database_connection::FETCH_ASSOC);
+			->executeStatement('select * from `test_objects` where `id` = ?', [$id])
+			->fetch(DatabaseConnection::FETCH_ASSOC);
 		
 	}
 	
