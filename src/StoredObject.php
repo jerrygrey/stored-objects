@@ -7,7 +7,10 @@ namespace StoredObjects;
 use AllowDynamicProperties;
 use InvalidArgumentException;
 use ReflectionClass;
+use ReflectionFunction;
+use ReflectionNamedType;
 use Sqids\Sqids;
+use UnexpectedValueException;
 
 #[AllowDynamicProperties]
 abstract class StoredObject {
@@ -85,7 +88,7 @@ abstract class StoredObject {
 			
 			list($object, $id) = explode('#', $this->original[$object]);
 			
-			$object = $object($this->database);
+			$object = $this->createCollection($object);
 			
 			$object->where('id', $id);
 			
@@ -198,6 +201,18 @@ abstract class StoredObject {
 		foreach ($this as $name => $value) {
 			$this->{$name} = null;
 		}
+		
+	}
+	
+	private function createCollection ( string $function ): StoredObjects {
+		
+		$type = function_exists($function) ? (new ReflectionFunction($function))->getReturnType() : null;
+		
+		if (!$type instanceof ReflectionNamedType or !is_a($type->getName(), StoredObjects::class, true)) {
+			throw new UnexpectedValueException('Invalid reference');
+		}
+		
+		return $function($this->database);
 		
 	}
 	
