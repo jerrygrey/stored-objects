@@ -72,8 +72,6 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function where ( mixed ...$values ): self {
 		
-		$this->_where = [ 'sql' => [], 'data' => [] ];
-		
 		return $this->processWhereClause('where', ...$values);
 		
 	}
@@ -152,31 +150,19 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function first (  ): ?StoredObject {
 		
-		if (!$this->_loaded) {
-			
-			return $this->fetchRow(0);
-			
-		}
-		
-		return $this->fetchSibling(0);
+		return $this->fetchRow(0);
 		
 	}
 	
 	public function last (  ): ?StoredObject {
 		
-		if (!$this->_loaded) {
-			
-			$count = $this->count();
-			
-			if ($count === 0) {
-				return null;
-			}
-			
-			return $this->fetchRow($count-1);
-			
+		$count = $this->countRows();
+		
+		if ($count === 0) {
+			return null;
 		}
 		
-		return $this->fetchSibling(count($this->_db['result'])-1);
+		return $this->fetchRow($count-1);
 		
 	}
 	
@@ -190,7 +176,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		if (!$this->_loaded) {
 			
-			$this->_count = (int)$this->executeSql('count')->fetchColumn();
+			$this->_count = $this->countRows();
 			
 		} else {
 			
@@ -211,6 +197,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			$this->_position = $this->_seek;
 			
 			$this->_seek = 0;
+			
+		} else {
+			
+			$this->resetResult();
 			
 		}
 		
@@ -245,6 +235,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	}
 	
 	public function delete (  ): void {
+		
+		$this->_seek = 0;
 		
 		if ($this->hasCustomDelete()) {
 			
@@ -288,6 +280,14 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		$this->_loaded = false;
 		
 		$this->_count = false;
+		
+		$this->_seek = 0;
+		
+	}
+	
+	private function countRows (  ): int {
+		
+		return (int)$this->executeSql('count')->fetchColumn();
 		
 	}
 	
@@ -337,7 +337,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			throw new InvalidArgumentException('Invalid joiner');
 		}
 		
-		$this->resetResult();
+		$joiner = $prefix;
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		
@@ -369,13 +369,19 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		[ $column, $data ] = $this->convertCondition($column, array_shift($values));
 		
+		if ($data === null and $operator !== '=') {
+			throw new InvalidArgumentException('Invalid operator for null');
+		}
+		
+		$this->resetResult();
+		
+		if ($joiner === 'where') {
+			$this->_where = [ 'sql' => [], 'data' => [] ];
+		}
+		
 		$value = '?';
 		
 		if ($data === null) {
-			
-			if ($operator !== '=') {
-				throw new InvalidArgumentException('Invalid operator for null');
-			}
 			
 			$value = 'null';
 			

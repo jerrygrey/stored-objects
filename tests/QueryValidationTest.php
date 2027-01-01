@@ -198,6 +198,30 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
+	#[TestWith(['id`', '=', 1])]
+	#[TestWith(['id', 'like', 1])]
+	#[TestWith(['id', '<', null])]
+	public function testRejectedWhereKeepsConditions ( string $column, string $operator, ?int $value ): void {
+		
+		$query = $this->createQuery()->where('a', 1)->and('b', 2);
+		
+		try {
+			$query->where($column, $operator, $value);
+			self::fail('Expected the condition to be rejected');
+		} catch (InvalidArgumentException) {
+			self::assertSame('select * from `test_objects` where `a` = ? and `b` = ?', (string) $query);
+		}
+		
+	}
+	
+	public function testWhereReplacesConditions (  ): void {
+		
+		$query = $this->createQuery()->where('a', 1)->and('b', 2)->where('c', 3);
+		
+		self::assertSame('select * from `test_objects` where `c` = ?', (string) $query);
+		
+	}
+	
 	private function createQuery (  ): StoredObjects {
 		
 		return new class ($this->createStub(DatabaseConnection::class)) extends StoredObjects {

@@ -44,6 +44,8 @@ $database = new DatabaseConnection();
 
 `DatabaseConnection` extends `PDO`, so you can also use it for your own queries and transactions.
 
+After a rollback, load your objects again. Objects stored during the transaction keep the rolled-back values and count them as saved, so `store()` doesn't write them again. Objects created during it no longer have a row.
+
 ## Defining your objects
 
 ### Tables
@@ -151,7 +153,7 @@ $user->age = 36;
 $user->store();
 ```
 
-`new User()` adds the row straight away, and `store()` saves the changes. An object with unsaved changes also stores itself when PHP destroys it, so `store()` is only needed when you want to save at a certain point.
+`new User()` adds the row straight away, and `store()` saves the changes, including default values of your class. An object with unsaved changes also stores itself when PHP destroys it, so `store()` is only needed when you want to save at a certain point.
 
 `$user->update` is the Unix time of the last change. Storing an object without changes does nothing.
 
@@ -233,7 +235,9 @@ A condition takes a column and a value, with an optional operator between them:
 
 To search by reference, pass the object: `posts($database)->where('author', $user)`.
 
-Rows are loaded when you first use them, and then kept. Changing the query loads them again.
+Rows are loaded when you first use them, and then kept. Changing the query loads them again and undoes `seek()`.
+
+Each loop, `one()`, `first()` and `last()` read from the database again, so they include changes saved in the meantime. `count()` after a loop, and a loop after `seek()`, use the kept rows.
 
 ## Errors
 
