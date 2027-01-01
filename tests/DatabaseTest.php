@@ -714,6 +714,83 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testAppendsToLoadedArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array[] = 'two';
+		$object->store();
+		
+		self::assertSame('["one","two"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsInsideLoadedArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '{\"key\":[\"one\"]}' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array['key'][] = 'two';
+		$object->store();
+		
+		self::assertSame('{"key":["one","two"]}', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsToEmptyArrayColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->array[] = 'one';
+		$object->store();
+		
+		self::assertSame('["one"]', $this->row('a')['array_arr']);
+		
+	}
+	
+	public function testAppendsToNewExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags[] = 'one';
+		$object->tags[] = 'two';
+		$object->store();
+		
+		self::assertSame('{"tags":["one","two"]}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testReadsNewExtraPropertyBeforeStoring (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags[] = 'one';
+		
+		self::assertSame(['one'], $object->tags);
+		
+	}
+	
+	public function testReadingUnknownPropertyStoresNothing (  ): void {
+		
+		$row = $this->row('a');
+		
+		$object = $this->object('a');
+		self::assertNull($object->unknown);
+		$object->store();
+		
+		self::assertSame($row, $this->row('a'));
+		
+	}
+	
+	public function testAssignedValueReplacesAppendedValue (  ): void {
+		
+		$object = $this->object('a');
+		$object->tags[] = 'appended';
+		$object->tags = ['assigned'];
+		$object->store();
+		
+		self::assertSame('{"tags":["assigned"]}', $this->row('a')['storage_arr']);
+		
+	}
+	
 	public function testStoresArrayInExtraProperty (  ): void {
 		
 		$object = $this->object('a');
