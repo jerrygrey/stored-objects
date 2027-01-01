@@ -899,6 +899,44 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testRemovesUnsetExtraProperty (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'removed';
+		$object->other = 'kept';
+		$object->store();
+		
+		unset($object->extra);
+		$object->store();
+		
+		self::assertSame('{"other":"kept"}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testRemovesUnsetExtraPropertyAfterReload (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'removed';
+		$object->store();
+		
+		$object = $this->object('a');
+		unset($object->extra);
+		$object->store();
+		
+		self::assertNull($this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testKeepsExtraPropertySetToNull (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = null;
+		$object->store();
+		
+		self::assertSame('{"extra":null}', $this->row('a')['storage_arr']);
+		
+	}
+	
 	public function testReadsOldValueWhileColumnIsEmpty (  ): void {
 		
 		$this->addColumnsForOldValues();
