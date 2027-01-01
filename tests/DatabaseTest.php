@@ -342,6 +342,18 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testIsValidBeforeLoading (  ): void {
+		
+		self::assertTrue($this->objects()->valid());
+		
+	}
+	
+	public function testIsNotValidBeforeLoadingWithoutRows (  ): void {
+		
+		self::assertFalse($this->objects()->where('number', 9)->valid());
+		
+	}
+	
 	public function testSeekMovesToRow (  ): void {
 		
 		$objects = $this->objects()->order('number');

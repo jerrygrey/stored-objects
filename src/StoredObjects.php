@@ -6,6 +6,7 @@ namespace StoredObjects;
 
 use Countable;
 use InvalidArgumentException;
+use LogicException;
 use OutOfBoundsException;
 use PDO;
 use PDOStatement;
@@ -238,6 +239,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	public function valid (  ): bool {
 		
+		if ($this->_db['result'] === null) {
+			$this->loadResult();
+		}
+		
 		return ($this->_position < count($this->_db['result']));
 		
 	}
@@ -326,6 +331,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			throw new InvalidArgumentException('Missing value');
 		}
 		
+		if ($prefix !== 'where' and empty($this->_where['sql'])) {
+			throw new LogicException('Missing where()');
+		}
+		
 		$operator = '=';
 		
 		if (count($values) > 1) {
@@ -376,6 +385,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	
 	/** @return array{string, mixed} */
 	private function convertCondition ( string $column, mixed $data ): array {
+		
+		if (is_array($data)) {
+			throw new InvalidArgumentException('Invalid value');
+		}
 		
 		if ($data instanceof StoredObject) {
 			return [ $column.'_obj', (string)$data ];
