@@ -24,7 +24,11 @@ final class DatabaseTest extends TestCase {
 	
 	private DatabaseConnection $database;
 	
+	private int $requestTime;
+	
 	protected function setUp (  ): void {
+		
+		$this->requestTime = $_SERVER['REQUEST_TIME'];
 		
 		$this->database = new DatabaseConnection();
 		
@@ -46,6 +50,12 @@ final class DatabaseTest extends TestCase {
 			insert into `test_objects` (`id`, `update`, `number`, `string`)
 			values ('a', 1, 1, 'one'), ('b', 1, 2, 'two'), ('c', 1, 3, null)
 			SQL);
+		
+	}
+	
+	protected function tearDown (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = $this->requestTime;
 		
 	}
 	
@@ -1041,6 +1051,28 @@ final class DatabaseTest extends TestCase {
 		$object->store();
 		
 		self::assertSame('one', $this->row('a')['string']);
+		
+	}
+	
+	public function testStoreUsesCurrentTime (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = TestObject::TIMESTAMP_WASTE_DISPOSAL + 50;
+		$time = time();
+		
+		$object = $this->object('a');
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertGreaterThanOrEqual($time, $object->update);
+		
+	}
+	
+	public function testNewObjectUsesCurrentTime (  ): void {
+		
+		$_SERVER['REQUEST_TIME'] = TestObject::TIMESTAMP_WASTE_DISPOSAL + 50;
+		$time = time();
+		
+		self::assertGreaterThanOrEqual($time, new TestObject($this->database)->update);
 		
 	}
 	
