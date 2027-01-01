@@ -98,6 +98,10 @@ class DatabaseConnection extends PDO {
 					$value = '0';
 				}
 				
+				if (is_float($value) and is_finite($value)) {
+					$value = json_encode($value, JSON_THROW_ON_ERROR);
+				}
+				
 				$stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
 				
 			}

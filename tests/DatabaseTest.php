@@ -662,6 +662,37 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresFloatWithFullPrecision (  ): void {
+		
+		$this->database->query('alter table `test_objects` add `ratio` double');
+		
+		$object = $this->object('a');
+		$object->ratio = 0.12345678901234567;
+		$object->store();
+		
+		self::assertSame(0.12345678901234567, $this->row('a')['ratio']);
+		
+	}
+	
+	public function testFindsFloatWithFullPrecision (  ): void {
+		
+		$this->database->query('alter table `test_objects` add `ratio` double');
+		$this->database->query("update `test_objects` set `ratio` = 0.12345678901234567 where `id` = 'a'");
+		
+		self::assertSame([1], $this->numbers($this->objects()->where('ratio', 0.12345678901234567)));
+		
+	}
+	
+	public function testStoresWholeFloatInTextColumn (  ): void {
+		
+		$object = $this->object('a');
+		$object->string = 5.0;
+		$object->store();
+		
+		self::assertSame('5', $this->row('a')['string']);
+		
+	}
+	
 	public function testStoresTrueInNumberColumn (  ): void {
 		
 		$object = $this->object('a');
