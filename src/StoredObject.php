@@ -92,9 +92,13 @@ abstract class StoredObject {
 			
 			$object->where('id', $id);
 			
-			$this->$name = $object->one();
+			$object = $object->one();
 			
-			return $this->$name;
+			if ($object !== null) {
+				$this->$name = $object;
+			}
+			
+			return $object;
 			
 		}
 		
@@ -155,6 +159,8 @@ abstract class StoredObject {
 		if ($this->isDeleted()) return;
 		
 		$this->collectStorage();
+		
+		$this->clearColumns();
 		
 		if (empty($this->findChanges($this->originalWithOldValues())[0])) return;
 		
@@ -233,6 +239,31 @@ abstract class StoredObject {
 			}
 			
 			$this->storage[$name] = $value;
+			
+		}
+		
+	}
+	
+	/** Passes null on to the `_obj` or `_arr` column of a property. */
+	private function clearColumns (  ): void {
+		
+		foreach ($this as $name => $value) {
+			
+			if ($value !== null or array_key_exists($name, $this->original)) {
+				continue;
+			}
+			
+			foreach ([ $name.'_obj', $name.'_arr' ] as $column) {
+				
+				if (array_key_exists($column, $this->original)) {
+					
+					$this->$column = null;
+					
+					unset($this->$name);
+					
+				}
+				
+			}
 			
 		}
 		

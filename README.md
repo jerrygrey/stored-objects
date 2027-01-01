@@ -170,6 +170,8 @@ echo $post->author->name; // Ada
 echo $post->tags[1];      // sql
 ```
 
+Set a reference or array to `null` to clear it.
+
 ### Extra properties
 
 With a `storage_arr` column, you can set properties that have no column of their own. They can hold arrays, but not other stored objects.
