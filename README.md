@@ -233,6 +233,8 @@ To search by reference, pass the object: `posts($database)->where('author', $use
 
 Rows are loaded when you first use them, and then kept. Changing the query loads them again and undoes `seek()`.
 
+Each loop, `one()`, `first()` and `last()` read from the database again, so they include changes saved in the meantime. `count()` after a loop, and a loop after `seek()`, use the kept rows.
+
 ## Errors
 
 Database errors throw a `StoredObjects\DatabaseException` with a general message. The details go to PHP's error log as one line of JSON, without SQL or values:
