@@ -383,6 +383,27 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	#[TestWith(['object'])]
+	#[TestWith(['array'])]
+	#[TestWith(['unknown'])]
+	public function testDeletedObjectReturnsNull ( string $property ): void {
+		
+		$object = $this->object('a');
+		$object->delete();
+		
+		self::assertNull($object->$property);
+		
+	}
+	
+	public function testDeletedObjectHasNoProperties (  ): void {
+		
+		$object = $this->object('a');
+		$object->delete();
+		
+		self::assertFalse(isset($object->object));
+		
+	}
+	
 	public function testRefusesStackedQueries (  ): void {
 		
 		$this->expectException(DatabaseException::class);

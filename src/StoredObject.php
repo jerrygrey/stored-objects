@@ -202,6 +202,8 @@ abstract class StoredObject {
 			$this->{$name} = null;
 		}
 		
+		$this->original = [];
+		
 	}
 	
 	private function createCollection ( string $function ): StoredObjects {
