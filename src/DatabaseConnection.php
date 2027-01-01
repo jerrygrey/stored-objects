@@ -2,9 +2,12 @@
 
 namespace StoredObjects;
 
+use Closure;
 use PDO;
 use Pdo\Mysql;
+use PDOException;
 use PDOStatement;
+use SensitiveParameter;
 
 class DatabaseConnection extends PDO {
 	
@@ -25,25 +28,63 @@ class DatabaseConnection extends PDO {
 			ini_get('mysqli.default_socket')
 		);
 		
-		parent::__construct(
+		$this->guard('connect', fn (  ) => parent::__construct(
 			$dsn, ini_get('mysqli.default_user'), ini_get('mysqli.default_pw'), static::OPTIONS
-		);
+		));
 		
 	}
 	
-	public function executeStatement ( string $sql, array $data ): PDOStatement {
+	public function query (
+		#[SensitiveParameter] string $query,
+		?int $fetchMode = null,
+		mixed ...$fetchModeArgs
+	): PDOStatement|false {
 		
-		$stmt = $this->prepare($sql);
+		return $this->guard('query', fn (  ) => parent::query($query, $fetchMode, ...$fetchModeArgs));
 		
-		foreach ($data as $index => $value) {
+	}
+	
+	public function executeStatement (
+		#[SensitiveParameter] string $sql,
+		#[SensitiveParameter] array $data
+	): PDOStatement {
+		
+		return $this->guard('statement', function (  ) use ( $sql, $data ): PDOStatement {
 			
-			$stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+			$stmt = $this->prepare($sql);
+			
+			foreach ($data as $index => $value) {
+				
+				$stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
+				
+			}
+			
+			$stmt->execute();
+			
+			return $stmt;
+			
+		});
+		
+	}
+	
+	private function guard ( string $operation, #[SensitiveParameter] Closure $action ): mixed {
+		
+		try {
+			
+			return $action();
+			
+		} catch (PDOException $exception) {
+			
+			error_log(json_encode([
+				'event' => 'database_error',
+				'operation' => $operation,
+				'sqlstate' => $exception->errorInfo[0] ?? null,
+				'code' => $exception->errorInfo[1] ?? null
+			], JSON_THROW_ON_ERROR));
+			
+			throw new DatabaseException();
 			
 		}
-		
-		$stmt->execute();
-		
-		return $stmt;
 		
 	}
 	

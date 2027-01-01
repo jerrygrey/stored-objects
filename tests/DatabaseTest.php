@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use PDOException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use StoredObjects\DatabaseConnection;
+use StoredObjects\DatabaseException;
 use StoredObjects\StoredObject;
 use StoredObjects\StoredObjects;
 use Tests\Fixtures\TestObject;
@@ -193,7 +193,8 @@ final class DatabaseTest extends TestCase {
 	
 	public function testRefusesStackedQueries (  ): void {
 		
-		$this->expectException(PDOException::class);
+		$this->expectException(DatabaseException::class);
+		$this->expectErrorLog();
 		
 		$this->database->query('select 1; select 2');
 		
