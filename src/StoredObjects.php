@@ -322,6 +322,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		
+		if (empty($values)) {
+			throw new InvalidArgumentException('Missing value');
+		}
+		
 		$operator = '=';
 		
 		if (count($values) > 1) {
@@ -349,6 +353,10 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		$value = '?';
 		
 		if ($data === null) {
+			
+			if ($operator !== '=') {
+				throw new InvalidArgumentException('Invalid operator for null');
+			}
 			
 			$value = 'null';
 			

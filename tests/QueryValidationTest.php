@@ -42,6 +42,51 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
+	#[TestWith(['<'])]
+	#[TestWith(['>'])]
+	#[TestWith(['<='])]
+	#[TestWith(['>='])]
+	#[TestWith(['~'])]
+	#[TestWith(['!~'])]
+	#[TestWith(['&'])]
+	#[TestWith(['|'])]
+	#[TestWith(['^'])]
+	public function testWhereRejectsNullWithOperator ( string $operator ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid operator for null');
+		
+		$query->where('a', $operator, null);
+		
+	}
+	
+	#[TestWith(['=', 'where `a` is null'])]
+	#[TestWith(['!=', 'where not `a` is null'])]
+	public function testWhereAcceptsNullWithOperator ( string $operator, string $condition ): void {
+		
+		$query = $this->createQuery()->where('a', $operator, null);
+		
+		self::assertSame("select * from `test_objects` {$condition}", (string) $query);
+		
+	}
+	
+	#[TestWith(['where'])]
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	public function testConditionRequiresValue ( string $joiner ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Missing value');
+		
+		$query->$joiner('a');
+		
+	}
+	
 	#[DataProvider('invalidColumns')]
 	public function testOrderRejectsInvalidColumn ( string $column ): void {
 		
