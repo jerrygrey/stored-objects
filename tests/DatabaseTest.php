@@ -632,6 +632,62 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testLoadingRowWithoutIdAddsNoRow (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$this->objects()->where('number', 1)->one();
+		
+		self::assertCount(3, $this->objects());
+		
+	}
+	
+	public function testLoadingRowWithoutIdSavesItsToken (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		
+		self::assertSame(TestObject::encodeToken(1, TestObject::ALPHABET_WITHOUT_UPPERCASE), $object->id);
+		self::assertSame(1, $this->row($object->id)['number']);
+		
+	}
+	
+	public function testStoresChangeToRowLoadedWithoutId (  ): void {
+		
+		$this->database->query("update `test_objects` set `id` = null where `id` = 'a'");
+		
+		$object = $this->objects()->where('number', 1)->one();
+		$object->string = 'changed';
+		$object->store();
+		
+		self::assertSame('changed', $this->row($object->id)['string']);
+		
+	}
+	
+	public function testCreatesObjectWithOwnId (  ): void {
+		
+		$this->createObjectWithOwnId();
+		
+		self::assertSame(4, $this->row('own')['ai']);
+		
+	}
+	
+	public function testDuplicateOwnIdAddsNoRow (  ): void {
+		
+		$this->database->query('alter table `test_objects` add unique key (`id`(32))');
+		$this->createObjectWithOwnId();
+		$this->expectErrorLog();
+		
+		try {
+			$this->createObjectWithOwnId();
+			self::fail('Expected the duplicate to be rejected');
+		} catch (DatabaseException) {
+			self::assertCount(4, $this->objects());
+		}
+		
+	}
+	
 	public function testStoresRelationsArraysAndStorage (  ): void {
 		
 		$object = $this->object('a');
@@ -1260,6 +1316,18 @@ final class DatabaseTest extends TestCase {
 		$this->expectErrorLog();
 		
 		$this->database->query('select 1; select 2');
+		
+	}
+	
+	private function createObjectWithOwnId (  ): StoredObject {
+		
+		return new class ($this->database) extends StoredObject {
+			
+			protected const TABLE_NAME = 'test_objects';
+			
+			public ?string $id = 'own';
+			
+		};
 		
 	}
 	
