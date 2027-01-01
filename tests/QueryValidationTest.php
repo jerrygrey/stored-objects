@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests;
 
 use InvalidArgumentException;
+use LogicException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\TestWith;
@@ -84,6 +85,35 @@ final class QueryValidationTest extends TestCase {
 		$this->expectExceptionMessage('Missing value');
 		
 		$query->$joiner('a');
+		
+	}
+	
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	public function testJoinersRequireWhere ( string $joiner ): void {
+		
+		$query = $this->createQuery();
+		
+		$this->expectException(LogicException::class);
+		$this->expectExceptionMessage('Missing where()');
+		
+		$query->$joiner('a', 1);
+		
+	}
+	
+	#[TestWith(['where'])]
+	#[TestWith(['and'])]
+	#[TestWith(['or'])]
+	#[TestWith(['xor'])]
+	public function testConditionRejectsArray ( string $joiner ): void {
+		
+		$query = $this->createQuery()->where('a', 1);
+		
+		$this->expectException(InvalidArgumentException::class);
+		$this->expectExceptionMessage('Invalid value');
+		
+		$query->$joiner('b', [1, 2]);
 		
 	}
 	
