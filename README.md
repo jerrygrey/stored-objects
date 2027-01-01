@@ -26,7 +26,7 @@ Then run `composer install`.
 
 ## Connecting
 
-The connection settings come from `php.ini`. The database must be named `db`.
+The connection settings come from `php.ini`. The database must be named `db`. The connection always uses `utf8mb4`.
 
 ```ini
 mysqli.default_host = localhost
