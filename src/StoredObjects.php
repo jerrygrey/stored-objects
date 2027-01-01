@@ -19,6 +19,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	const IDENTIFIER_PATTERN = '/^[A-Za-z0-9_]+$/D';
 	
 	const SQL_SELECT = 'select %s from `%s` ';
+	const SQL_COUNT = 'select count(*) from (%s) as `counted`';
 	const SQL_WHERE = '%s `%s` %s %s';
 	const SQL_GROUP_BY = ' group by %s';
 	const SQL_ORDER_BY = ' order by `%s` %s';
@@ -109,6 +110,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_limit['offset'] = $offset;
 		
+		$this->_count = false;
+		
 		return $this;
 		
 	}
@@ -139,7 +142,9 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		if ($this->_db['result'] === null) {
 			
-			$this->limit(1)->rewind();
+			$this->limitToRow(0);
+			
+			$this->rewind();
 			
 			return $this->current();
 			
@@ -159,7 +164,9 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 				return null;
 			}
 			
-			$this->limit(1, $count-1)->rewind();
+			$this->limitToRow($count-1);
+			
+			$this->rewind();
 			
 			return $this->current();
 			
@@ -242,6 +249,14 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			$object->delete();
 			
 		}
+		
+	}
+	
+	private function limitToRow ( int $index ): void {
+		
+		$offset = !empty($this->_limit['count']) ? $this->_limit['offset'] : 0;
+		
+		$this->_limit = [ 'count' => 1, 'offset' => $offset + $index ];
 		
 	}
 	
@@ -354,9 +369,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			throw new InvalidArgumentException('Invalid query type');
 		}
 		
-		$type = ($type === 'count') ? 'count(*)' : '*';
-		
-		$sql = sprintf(static::SQL_SELECT, $type, static::TABLE_NAME);
+		$sql = sprintf(static::SQL_SELECT, ($type === 'count') ? '1' : '*', static::TABLE_NAME);
 		
 		if (!empty($this->_where['sql'])) {
 			$sql .= implode(' ', $this->_where['sql']);
@@ -374,7 +387,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 			$sql .= sprintf(static::SQL_LIMIT, $this->_limit['offset'], $this->_limit['count']);
 		}
 		
-		return $sql;
+		return ($type === 'count') ? sprintf(static::SQL_COUNT, $sql) : $sql;
 		
 	}
 	
