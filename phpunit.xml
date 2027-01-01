@@ -4,6 +4,8 @@
          bootstrap="vendor/autoload.php"
          cacheDirectory=".phpunit.cache"
          colors="true"
+         displayDetailsOnTestsThatTriggerDeprecations="true"
+         failOnDeprecation="true"
          failOnRisky="true"
          failOnWarning="true">
     <testsuites>

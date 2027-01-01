@@ -2,7 +2,7 @@
 Read this entire file before starting any task.
 
 ## Tech Stack
-- PHP with PHP Data Objects (PDO) and Sqids-PHP
+- PHP 8.6 with PHP Data Objects (PDO) and Sqids-PHP
 - GitHub Actions for CI
 
 ## Scope & Planning
@@ -105,3 +105,4 @@ This file contains a growing ruleset that improves over time. **At session start
 5. [CODE] Always write readable tests: one behaviour per test with plain values as test data, never closures packed into data providers - because the user found them hard to read.
 6. [ARCH] Always use namespaces and PascalCase names for library classes, moved in one dedicated rename PR - because the user chose to modernise naming despite breaking existing callers.
 7. [CODE] Always format PHP like `stored-objects.php`: opening brace on the same line as the class or function, `name (  )` spacing, tabs, and a blank line inside the braces - never put the opening brace on its own line, because the user wants one style everywhere.
+8. [TOOL] Always target and test on PHP 8.6.1 or later, never an older version - because the user wants the latest PHP.

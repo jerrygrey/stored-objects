@@ -1,5 +1,7 @@
 <?php
 
+use Pdo\Mysql;
+
 class database_connection extends PDO {
 	
 	const dsn = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db';
@@ -7,7 +9,7 @@ class database_connection extends PDO {
 	const options = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 		PDO::ATTR_EMULATE_PREPARES => false,
-		PDO::MYSQL_ATTR_MULTI_STATEMENTS => false
+		Mysql::ATTR_MULTI_STATEMENTS => false
 	];
 	
 	public function __construct (  ) {
