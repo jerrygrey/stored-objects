@@ -9,6 +9,7 @@ use InvalidArgumentException;
 use ReflectionClass;
 use ReflectionFunction;
 use ReflectionNamedType;
+use ReflectionProperty;
 use Sqids\Sqids;
 use UnexpectedValueException;
 
@@ -55,7 +56,7 @@ abstract class StoredObject {
 		$object = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
 		
 		foreach ($row as $name => $value) {
-			$object->$name = $value;
+			$object->$name = static::convertToProperty((string)$name, $value);
 		}
 		
 		$object->__construct($database);
@@ -66,7 +67,9 @@ abstract class StoredObject {
 	
 	public function __destruct (  ) {
 		
-		$this->store();
+		if ($this->database !== null) {
+			$this->store();
+		}
 		
 		$this->clear();
 		
@@ -203,6 +206,23 @@ abstract class StoredObject {
 		}
 		
 		$this->original = [];
+		
+	}
+	
+	/** Converts the numbers and text that the database returns for `bool` and `float` properties. */
+	private static function convertToProperty ( string $name, mixed $value ): mixed {
+		
+		if ($value === null or !property_exists(static::class, $name)) {
+			return $value;
+		}
+		
+		$type = (new ReflectionProperty(static::class, $name))->getType();
+		
+		return match ($type instanceof ReflectionNamedType ? $type->getName() : null) {
+			'bool' => (bool)$value,
+			'float' => (float)$value,
+			default => $value
+		};
 		
 	}
 	
