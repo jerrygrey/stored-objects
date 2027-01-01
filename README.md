@@ -181,6 +181,8 @@ $user->store();
 echo users($database)->where('name', 'Ada')->one()->nickname; // Countess
 ```
 
+Use `unset($user->nickname)` to remove one.
+
 `where()` can't search extra properties. If you add a column for one later, existing values are used until the column has its own. Each value moves into its column the next time its object is changed and stored.
 
 ### Deleting

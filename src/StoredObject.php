@@ -236,6 +236,14 @@ abstract class StoredObject {
 			
 		}
 		
+		$properties = get_object_vars($this);
+		
+		$this->storage = array_filter(
+			$this->storage,
+			fn ( int|string $name ): bool => array_key_exists($name, $properties) or $this->hasColumn((string)$name),
+			ARRAY_FILTER_USE_KEY
+		);
+		
 	}
 	
 	private function hasColumn ( string $name ): bool {
