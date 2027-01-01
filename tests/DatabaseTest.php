@@ -620,6 +620,84 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresNullInReference (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#b' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->object = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		self::assertNull($object->object);
+		
+	}
+	
+	public function testStoresNullInReferenceAfterStoringIt (  ): void {
+		
+		$object = $this->object('a');
+		$object->object = $this->object('b');
+		$object->store();
+		
+		$object->object = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['object_obj']);
+		
+	}
+	
+	public function testStoresReferenceAfterNull (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#b' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->object = null;
+		$object->store();
+		
+		$object->object = $this->object('c');
+		$object->store();
+		
+		self::assertSame('test_objects#c', $this->row('a')['object_obj']);
+		
+	}
+	
+	public function testReadingMissingReferenceKeepsIt (  ): void {
+		
+		$this->database->query("update `test_objects` set `object_obj` = 'test_objects#missing' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		self::assertNull($object->object);
+		$object->store();
+		
+		self::assertSame('test_objects#missing', $this->row('a')['object_obj']);
+		
+	}
+	
+	public function testStoresNullInArray (  ): void {
+		
+		$this->database->query("update `test_objects` set `array_arr` = '[\"value\"]' where `id` = 'a'");
+		
+		$object = $this->object('a');
+		$object->array = null;
+		$object->store();
+		
+		self::assertNull($this->row('a')['array_arr']);
+		self::assertSame([], $object->array);
+		
+	}
+	
+	public function testStoresNullInsteadOfOldArray (  ): void {
+		
+		$this->addColumnsForOldValues();
+		
+		$object = $this->object('a');
+		$object->tags = null;
+		$object->store();
+		
+		self::assertSame([], $this->object('a')->tags);
+		
+	}
+	
 	public function testStoresFalseInNumberColumn (  ): void {
 		
 		$object = $this->object('a');
