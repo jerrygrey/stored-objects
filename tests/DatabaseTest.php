@@ -182,6 +182,30 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testStoresExtraPropertyChangedTwice (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'first';
+		$object->store();
+		
+		$object->extra = 'second';
+		$object->store();
+		
+		self::assertSame('{"extra":"second"}', $this->row('a')['storage_arr']);
+		
+	}
+	
+	public function testStoreWithUnchangedExtraPropertyKeepsUpdateTime (  ): void {
+		
+		$object = $this->object('a');
+		$object->extra = 'first';
+		$object->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 50);
+		$object->store(TestObject::TIMESTAMP_WASTE_DISPOSAL + 60);
+		
+		self::assertSame(50, $this->row('a')['update']);
+		
+	}
+	
 	public function testStoresValueChangedBack (  ): void {
 		
 		$object = $this->object('a');
