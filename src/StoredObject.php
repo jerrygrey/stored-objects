@@ -288,9 +288,15 @@ abstract class StoredObject {
 	
 	protected function storeOriginal (  ): void {
 		
+		$storage = $this->storage ?? [];
+		
 		foreach ($this as $name => $value) {
 			
 			if (in_array($name, static::RESERVED_PROPERTIES, true)) {
+				continue;
+			}
+			
+			if (array_key_exists($name, $storage)) {
 				continue;
 			}
 			
