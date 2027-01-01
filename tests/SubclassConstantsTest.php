@@ -6,11 +6,15 @@ namespace Tests;
 
 use Error;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
+use ReflectionClass;
+use ReflectionClassConstant;
 use StoredObjects\DatabaseConnection;
 use StoredObjects\StoredObject;
 use StoredObjects\StoredObjects;
 
+#[CoversClass(DatabaseConnection::class)]
 #[CoversClass(StoredObject::class)]
 #[CoversClass(StoredObjects::class)]
 final class SubclassConstantsTest extends TestCase {
@@ -23,6 +27,21 @@ final class SubclassConstantsTest extends TestCase {
 		$this->expectExceptionMessage('TABLE_NAME');
 		
 		$objects->__toString();
+		
+	}
+	
+	#[TestWith([DatabaseConnection::class])]
+	#[TestWith([StoredObject::class])]
+	#[TestWith([StoredObjects::class])]
+	public function testConstantsHaveTypes ( string $class ): void {
+		
+		$untyped = array_filter(
+			new ReflectionClass($class)->getReflectionConstants(),
+			static fn ( ReflectionClassConstant $constant ): bool => $constant->getDeclaringClass()->getName() === $class
+				and !$constant->hasType()
+		);
+		
+		self::assertSame([], $untyped);
 		
 	}
 	

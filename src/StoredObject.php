@@ -16,22 +16,22 @@ use UnexpectedValueException;
 #[AllowDynamicProperties]
 abstract class StoredObject {
 	
-	const TIMESTAMP_WASTE_DISPOSAL = 1656597600;
+	const int TIMESTAMP_WASTE_DISPOSAL = 1656597600;
 	
-	const RESERVED_PROPERTIES = ['id', 'ai', 'update', 'database', 'original'];
+	const array RESERVED_PROPERTIES = ['id', 'ai', 'update', 'database', 'original'];
 	
-	const JSON_OPTIONS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
+	const int JSON_OPTIONS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
 	
-	const SQL_INSERT = 'insert into `%s` set `ai` = DEFAULT, `update` = %d';
-	const SQL_INSERT_WITH_ID = 'insert into `%s` set `ai` = DEFAULT, `update` = %d, `id` = ?';
-	const SQL_IDENT = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
-	const SQL_UPDATE = 'update `%s` set %s = ? where `id` = ?';
-	const SQL_DELETE = 'delete from `%s` where `id` = ?';
+	const string SQL_INSERT = 'insert into `%s` set `ai` = DEFAULT, `update` = %d';
+	const string SQL_INSERT_WITH_ID = 'insert into `%s` set `ai` = DEFAULT, `update` = %d, `id` = ?';
+	const string SQL_IDENT = 'update `%s` set `id` = ? where `ai` = ? and `id` is null';
+	const string SQL_UPDATE = 'update `%s` set %s = ? where `id` = ?';
+	const string SQL_DELETE = 'delete from `%s` where `id` = ?';
 	
-	const TOKEN_LENGTH = 8;
+	const int TOKEN_LENGTH = 8;
 	
-	const ALPHABET_WITHOUT_UPPERCASE = 'abcdefghijklmnopqrstuvwxyz1234567890';
-	const ALPHABET_WITH_UPPERCASE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
+	const string ALPHABET_WITHOUT_UPPERCASE = 'abcdefghijklmnopqrstuvwxyz1234567890';
+	const string ALPHABET_WITH_UPPERCASE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890';
 	
 	public protected(set) ?string $id = null;
 	public ?int $update = null;
