@@ -13,9 +13,9 @@ class DatabaseConnection extends PDO {
 	
 	use GuardsDatabase;
 	
-	const DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db;charset=utf8mb4';
+	const string DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db;charset=utf8mb4';
 	
-	const OPTIONS = [
+	const array OPTIONS = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 		PDO::ATTR_EMULATE_PREPARES => false,
 		PDO::ATTR_STATEMENT_CLASS => [ DatabaseStatement::class ],

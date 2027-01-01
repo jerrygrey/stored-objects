@@ -13,17 +13,17 @@ use SeekableIterator;
 
 abstract class StoredObjects implements SeekableIterator,Countable {
 	
-	const ALLOWED_JOINERS = ['where','or','and','xor'];
-	const ALLOWED_OPERATORS = ['=','!=','~','!~','<','>','<=','>=','&','~','|','^'];
+	const array ALLOWED_JOINERS = ['where','or','and','xor'];
+	const array ALLOWED_OPERATORS = ['=','!=','~','!~','<','>','<=','>=','&','|','^'];
 	
-	const IDENTIFIER_PATTERN = '/^[A-Za-z0-9_]+$/D';
+	const string IDENTIFIER_PATTERN = '/^[A-Za-z0-9_]+$/D';
 	
-	const SQL_SELECT = 'select %s from `%s` ';
-	const SQL_COUNT = 'select count(*) from (%s) as `counted`';
-	const SQL_WHERE = '%s `%s` %s %s';
-	const SQL_GROUP_BY = ' group by %s';
-	const SQL_ORDER_BY = ' order by `%s` %s';
-	const SQL_LIMIT = ' limit %d,%d';
+	const string SQL_SELECT = 'select %s from `%s` ';
+	const string SQL_COUNT = 'select count(*) from (%s) as `counted`';
+	const string SQL_WHERE = '%s `%s` %s %s';
+	const string SQL_GROUP_BY = ' group by %s';
+	const string SQL_ORDER_BY = ' order by `%s` %s';
+	const string SQL_LIMIT = ' limit %d,%d';
 	
 	protected array $_db = [
 		'link' => null,

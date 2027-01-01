@@ -160,6 +160,12 @@ final class QueryValidationTest extends TestCase {
 		
 	}
 	
+	public function testListsOperatorsOnce (  ): void {
+		
+		self::assertSame(array_unique(StoredObjects::ALLOWED_OPERATORS), StoredObjects::ALLOWED_OPERATORS);
+		
+	}
+	
 	/** @return array<string, array{string, string}> */
 	public static function allowedOperators (  ): array {
 		
