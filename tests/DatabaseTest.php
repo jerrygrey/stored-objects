@@ -233,6 +233,70 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testFirstAfterLastReturnsFirst (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->last();
+		
+		self::assertSame(1, $objects->first()->number);
+		
+	}
+	
+	public function testLastAfterFirstReturnsLast (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->first();
+		
+		self::assertSame(3, $objects->last()->number);
+		
+	}
+	
+	public function testLoopAfterFirstFindsAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->first();
+		
+		self::assertSame([1, 2, 3], $this->numbers($objects));
+		
+	}
+	
+	public function testLoopAfterLastFindsAllMatches (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->last();
+		
+		self::assertSame([1, 2, 3], $this->numbers($objects));
+		
+	}
+	
+	public function testCountAfterFirstCountsAllMatches (  ): void {
+		
+		$objects = $this->objects();
+		$objects->first();
+		
+		self::assertSame(3, $objects->count());
+		
+	}
+	
+	public function testFirstIgnoresSeek (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		
+		self::assertSame(1, $objects->first()->number);
+		
+	}
+	
+	public function testFirstKeepsSeekForLoop (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		$objects->seek(1);
+		$objects->first();
+		
+		self::assertSame([2, 3], $this->numbers($objects));
+		
+	}
+	
 	public function testReturnsNullWithoutMatch (  ): void {
 		
 		self::assertNull($this->objects()->where('number', 99)->one());
