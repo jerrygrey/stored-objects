@@ -4,20 +4,21 @@ declare(strict_types=1);
 
 namespace StoredObjects;
 
-use Closure;
 use PDO;
 use Pdo\Mysql;
-use PDOException;
 use PDOStatement;
 use SensitiveParameter;
 
 class DatabaseConnection extends PDO {
+	
+	use GuardsDatabase;
 	
 	const DSN = 'mysql:host=%s;port=%s;unix_socket=%s;dbname=db';
 	
 	const OPTIONS = [
 		PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
 		PDO::ATTR_EMULATE_PREPARES => false,
+		PDO::ATTR_STATEMENT_CLASS => [ DatabaseStatement::class ],
 		Mysql::ATTR_MULTI_STATEMENTS => false
 	];
 	
@@ -46,6 +47,42 @@ class DatabaseConnection extends PDO {
 		
 	}
 	
+	public function exec ( #[SensitiveParameter] string $statement ): int|false {
+		
+		return $this->guard('exec', fn (  ) => parent::exec($statement));
+		
+	}
+	
+	public function prepare ( #[SensitiveParameter] string $query, array $options = [] ): PDOStatement|false {
+		
+		return $this->guard('prepare', fn (  ) => parent::prepare($query, $options));
+		
+	}
+	
+	public function beginTransaction (  ): bool {
+		
+		return $this->guard('begin', fn (  ) => parent::beginTransaction());
+		
+	}
+	
+	public function commit (  ): bool {
+		
+		return $this->guard('commit', fn (  ) => parent::commit());
+		
+	}
+	
+	public function rollBack (  ): bool {
+		
+		return $this->guard('rollback', fn (  ) => parent::rollBack());
+		
+	}
+	
+	public function getAttribute ( int $attribute ): mixed {
+		
+		return $this->guard('attribute', fn (  ) => parent::getAttribute($attribute));
+		
+	}
+	
 	public function executeStatement (
 		#[SensitiveParameter] string $sql,
 		#[SensitiveParameter] array $data
@@ -53,7 +90,7 @@ class DatabaseConnection extends PDO {
 		
 		return $this->guard('statement', function (  ) use ( $sql, $data ): PDOStatement {
 			
-			$stmt = $this->prepare($sql);
+			$stmt = parent::prepare($sql);
 			
 			foreach ($data as $index => $value) {
 				
@@ -70,27 +107,6 @@ class DatabaseConnection extends PDO {
 			return $stmt;
 			
 		});
-		
-	}
-	
-	private function guard ( string $operation, #[SensitiveParameter] Closure $action ): mixed {
-		
-		try {
-			
-			return $action();
-			
-		} catch (PDOException $exception) {
-			
-			error_log(json_encode([
-				'event' => 'database_error',
-				'operation' => $operation,
-				'sqlstate' => $exception->errorInfo[0] ?? null,
-				'code' => $exception->errorInfo[1] ?? null
-			], JSON_THROW_ON_ERROR));
-			
-			throw new DatabaseException();
-			
-		}
 		
 	}
 	
