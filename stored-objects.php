@@ -95,7 +95,7 @@ abstract class stored_objects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function order ( string $by, string $order = 'asc', bool $quote = true ): self {
+	public function order ( string $by, string $order = 'asc' ): self {
 		
 		assert(in_array($order, ['asc', 'desc'], true));
 		
@@ -496,7 +496,7 @@ abstract class stored_object {
 		
 	}
 	
-	/*public function __debugInfo (  ) {
+	public function __debugInfo (  ) {
 		
 		$array = [];
 		
@@ -520,7 +520,7 @@ abstract class stored_object {
 		
 		return $array;
 		
-	}*/
+	}
 	
 	public function store ( int $override = null ) {
 		
@@ -700,16 +700,6 @@ abstract class stored_object {
 		
 	}
 	
-	protected function clear_original (  ) {
-		
-		foreach ($this as $name => $value) {
-			
-			$this->original[$name] = null;
-			
-		}
-		
-	}
-	
 	protected function create_ident ( bool $force = false ) {
 		
 		if (!$force and !empty($this->id) and !empty($this->ai)) {
@@ -751,8 +741,6 @@ abstract class stored_object {
 		
 		require_once('/origin/libraries/sqids/sqids.php');
 		
-		$table_name = defined('static::table_name') ? static::table_name : static::sibling;
-		
 		$sqids = new sqids(8, $alphabet);
 		
 		return $sqids->encode($seed);
@@ -762,8 +750,6 @@ abstract class stored_object {
 	public static function decode_token ( $token, $alphabet ) {
 		
 		require_once('/origin/libraries/sqids/sqids.php');
-		
-		$table_name = defined('static::table_name') ? static::table_name : static::sibling;
 		
 		$sqids = new sqids(8, $alphabet);
 		
