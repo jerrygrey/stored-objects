@@ -32,8 +32,8 @@ final class SubclassConstantsTest extends TestCase {
 			
 			protected const TABLE_NAME = 'test_objects';
 			
-			public $id = 'a';
-			protected $ai = 1;
+			public ?string $id = 'a';
+			protected ?int $ai = 1;
 			
 		};
 		

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace StoredObjects;
 
 use Countable;
@@ -21,24 +23,24 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 	const SQL_ORDER_BY = ' order by `%s` %s';
 	const SQL_LIMIT = ' limit %d,%d';
 	
-	protected $_db = [
+	protected array $_db = [
 		'link' => null,
 		'result' => null
 	];
 	
-	public $_position = 0;
+	public int $_position = 0;
 	
-	public $_seek = 0;
+	public int $_seek = 0;
 	
-	public $_count = false;
+	public int|false $_count = false;
 	
-	public $_where = [ 'sql' => [], 'data' => [] ];
+	protected array $_where = [ 'sql' => [], 'data' => [] ];
 	
-	public $_group = [];
+	protected array $_group = [];
 	
-	public $_order = [ 'by' => null, 'order' => 'asc' ];
+	protected array $_order = [ 'by' => null, 'order' => 'asc' ];
 	
-	public $_limit = [ 'count' => 0, 'offset' => 0 ];
+	protected array $_limit = [ 'count' => 0, 'offset' => 0 ];
 	
 	public function __construct ( DatabaseConnection $database_connection ) {
 		
@@ -46,7 +48,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function __toString (  ) {
+	public function __toString (  ): string {
 		
 		return $this->buildSql('select');
 		
@@ -60,7 +62,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function where ( ...$values ): self {
+	public function where ( mixed ...$values ): self {
 		
 		$this->_where = [ 'sql' => [], 'data' => [] ];
 		
@@ -68,19 +70,19 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function and ( ...$values ): self {
+	public function and ( mixed ...$values ): self {
 		
 		return $this->processWhereClause('and', ...$values);
 		
 	}
 	
-	public function or ( ...$values ): self {
+	public function or ( mixed ...$values ): self {
 		
 		return $this->processWhereClause('or', ...$values);
 		
 	}
 	
-	public function xor ( ...$values ): self {
+	public function xor ( mixed ...$values ): self {
 		
 		return $this->processWhereClause('xor', ...$values);
 		
@@ -100,7 +102,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function limit ( int $count = 30, int $offset = 0 ) {
+	public function limit ( int $count = 30, int $offset = 0 ): self {
 		
 		$this->_limit['count'] = $count;
 		
@@ -126,13 +128,13 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function one (  ) {
+	public function one (  ): ?StoredObject {
 		
 		return $this->first();
 		
 	}
 	
-	public function first (  ) {
+	public function first (  ): ?StoredObject {
 		
 		if ($this->_db['result'] === null) {
 			
@@ -146,7 +148,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function last (  ) {
+	public function last (  ): ?StoredObject {
 		
 		if ($this->_db['result'] === null) {
 			
@@ -226,7 +228,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	public function delete (  ) {
+	public function delete (  ): void {
 		
 		foreach ($this as $object) {
 			
@@ -246,7 +248,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function processWhereClause ( string $prefix, ...$values ): self {
+	private function processWhereClause ( string $prefix, mixed ...$values ): self {
 		
 		if (!in_array($prefix, static::ALLOWED_JOINERS, true)) {
 			throw new InvalidArgumentException('Invalid joiner');
@@ -334,7 +336,7 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 	}
 	
-	private function buildSql ( string $type = 'select' ) {
+	private function buildSql ( string $type = 'select' ): string {
 		
 		if (!in_array($type, ['select', 'count'], true)) {
 			throw new InvalidArgumentException('Invalid query type');
