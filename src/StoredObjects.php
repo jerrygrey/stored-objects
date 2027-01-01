@@ -6,6 +6,7 @@ namespace StoredObjects;
 
 use Countable;
 use InvalidArgumentException;
+use OutOfBoundsException;
 use PDO;
 use PDOStatement;
 use SeekableIterator;
@@ -116,12 +117,12 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$count = $this->count();
 		
-		if (abs($position) >= $count) {
-			return;
-		}
-		
 		if ($position < 0) {
 			$position += $count;
+		}
+		
+		if ($position < 0 or $position >= $count) {
+			throw new OutOfBoundsException('Invalid position');
 		}
 		
 		$this->_seek = $position;

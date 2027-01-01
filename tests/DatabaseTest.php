@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use StoredObjects\DatabaseConnection;
 use StoredObjects\DatabaseException;
@@ -105,6 +107,40 @@ final class DatabaseTest extends TestCase {
 		
 		$objects->seek(-1);
 		self::assertSame([3], $this->numbers($objects));
+		
+	}
+	
+	public function testSeeksToFirstFromEnd (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		
+		$objects->seek(1);
+		$objects->seek(-3);
+		
+		self::assertSame([1, 2, 3], $this->numbers($objects));
+		
+	}
+	
+	#[TestWith([3])]
+	#[TestWith([-4])]
+	public function testSeekRejectsPositionOutOfRange ( int $position ): void {
+		
+		$objects = $this->objects();
+		
+		$this->expectException(OutOfBoundsException::class);
+		$this->expectExceptionMessage('Invalid position');
+		
+		$objects->seek($position);
+		
+	}
+	
+	public function testSeekRejectsEmptyResult (  ): void {
+		
+		$objects = $this->objects()->where('number', 99);
+		
+		$this->expectException(OutOfBoundsException::class);
+		
+		$objects->seek(0);
 		
 	}
 	
