@@ -223,6 +223,7 @@ A condition takes a column and a value, with an optional operator between them:
 - `=`, `<`, `>`, `<=`, `>=`, `&`, `|` and `^` work as in SQL.
 - `~` means `like`, as in `where('name', '~', 'A%')`.
 - `!=` and `!~` exclude matches.
+- `null` works only with `=` and `!=`.
 
 To search by reference, pass the object: `posts($database)->where('author', $user)`.
 
@@ -248,7 +249,7 @@ try {
 
 If `store()` fails, the object tries again when it is destroyed, so the exception can be thrown a second time.
 
-Invalid column names, operators and sort directions throw an `InvalidArgumentException`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
+Invalid column names, operators and sort directions, and conditions without a value, throw an `InvalidArgumentException`. `seek()` throws an `OutOfBoundsException` for a position that doesn't exist.
 
 ## Tests
 
