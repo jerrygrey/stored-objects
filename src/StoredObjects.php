@@ -60,6 +60,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		
 		$this->_group[] = '`'.$this->validateIdentifier($group).'`';
 		
+		$this->_count = false;
+		
 		return $this;
 		
 	}
@@ -285,6 +287,8 @@ abstract class StoredObjects implements SeekableIterator,Countable {
 		if (!in_array($prefix, static::ALLOWED_JOINERS, true)) {
 			throw new InvalidArgumentException('Invalid joiner');
 		}
+		
+		$this->_count = false;
 		
 		$column = $this->validateIdentifier(array_shift($values));
 		
