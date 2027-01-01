@@ -18,7 +18,7 @@ abstract class StoredObject {
 	
 	const TIMESTAMP_WASTE_DISPOSAL = 1656597600;
 	
-	const RESERVED_PROPERTIES = ['id', 'ai', 'update', 'database', 'original', '_missing'];
+	const RESERVED_PROPERTIES = ['id', 'ai', 'update', 'database', 'original'];
 	
 	const JSON_OPTIONS = JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE;
 	
@@ -39,9 +39,6 @@ abstract class StoredObject {
 	protected ?int $ai = null;
 	protected ?DatabaseConnection $database = null;
 	protected ?array $original = [];
-	
-	/** Values written through the reference that `__get()` returns for a missing property. */
-	private ?array $_missing = [];
 	
 	public function __construct ( DatabaseConnection $database ) {
 		
@@ -87,7 +84,7 @@ abstract class StoredObject {
 		
 	}
 	
-	public function &__get ( string $name ): mixed {
+	public function __get ( string $name ): mixed {
 		
 		$object = $name.'_obj';
 		
@@ -119,7 +116,7 @@ abstract class StoredObject {
 			
 		}
 		
-		return $this->_missing[$name];
+		return null;
 		
 	}
 	
@@ -158,8 +155,6 @@ abstract class StoredObject {
 	public function store ( ?int $override = null ): void {
 		
 		if ($this->isDeleted()) return;
-		
-		$this->collectMissing();
 		
 		$this->collectStorage();
 		
@@ -213,8 +208,6 @@ abstract class StoredObject {
 		
 		$this->original = [];
 		
-		$this->_missing = [];
-		
 	}
 	
 	/** Converts the numbers and text that the database returns for `bool` and `float` properties. */
@@ -243,20 +236,6 @@ abstract class StoredObject {
 		}
 		
 		return $function($this->database);
-		
-	}
-	
-	private function collectMissing (  ): void {
-		
-		foreach ($this->_missing as $name => $value) {
-			
-			if ($value !== null and !property_exists($this, (string)$name)) {
-				$this->$name = $value;
-			}
-			
-		}
-		
-		$this->_missing = [];
 		
 	}
 	
@@ -467,6 +446,8 @@ abstract class StoredObject {
 			
 		}
 		
+		$this->loadArrays();
+		
 		if (array_key_exists('storage_arr', $this->original)) {
 			
 			$this->restoreStorage();
@@ -498,6 +479,20 @@ abstract class StoredObject {
 		}
 		
 		$this->storage = array_diff_key($this->storage, $old);
+		
+	}
+	
+	private function loadArrays (  ): void {
+		
+		foreach ($this->original as $column => $value) {
+			
+			$name = substr($column, 0, -4);
+			
+			if (str_ends_with($column, '_arr') and !property_exists($this, $name)) {
+				$this->$name = $this->decodeArray($value);
+			}
+			
+		}
 		
 	}
 	

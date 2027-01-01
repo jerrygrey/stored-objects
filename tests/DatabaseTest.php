@@ -1044,46 +1044,33 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
-	public function testAppendsToNewExtraProperty (  ): void {
+	public function testAppendsToArrayAfterStoring (  ): void {
 		
 		$object = $this->object('a');
-		$object->tags[] = 'one';
-		$object->tags[] = 'two';
+		$object->array = ['one'];
+		$object->store();
+		$object->array[] = 'two';
 		$object->store();
 		
-		self::assertSame('{"tags":["one","two"]}', $this->row('a')['storage_arr']);
+		self::assertSame('["one","two"]', $this->row('a')['array_arr']);
 		
 	}
 	
-	public function testReadsNewExtraPropertyBeforeStoring (  ): void {
+	public function testLoadsArrayWithObject (  ): void {
 		
-		$object = $this->object('a');
-		$object->tags[] = 'one';
+		$this->database->query("update `test_objects` set `array_arr` = '[\"one\"]' where `id` = 'a'");
 		
-		self::assertSame(['one'], $object->tags);
-		
-	}
-	
-	public function testReadingUnknownPropertyStoresNothing (  ): void {
-		
-		$row = $this->row('a');
-		
-		$object = $this->object('a');
-		self::assertNull($object->unknown);
-		$object->store();
-		
-		self::assertSame($row, $this->row('a'));
+		self::assertSame(['one'], get_object_vars($this->object('a'))['array']);
 		
 	}
 	
-	public function testAssignedValueReplacesAppendedValue (  ): void {
+	public function testLoadingKeepsArrayFormatting (  ): void {
 		
-		$object = $this->object('a');
-		$object->tags[] = 'appended';
-		$object->tags = ['assigned'];
-		$object->store();
+		$this->database->query("update `test_objects` set `array_arr` = '[\"a/b\", \"c\"]' where `id` = 'a'");
 		
-		self::assertSame('{"tags":["assigned"]}', $this->row('a')['storage_arr']);
+		$this->object('a')->store();
+		
+		self::assertSame('["a/b", "c"]', $this->row('a')['array_arr']);
 		
 	}
 	
