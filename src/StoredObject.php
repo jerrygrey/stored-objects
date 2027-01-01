@@ -160,7 +160,7 @@ abstract class StoredObject {
 		
 		[ $keys, $data ] = $this->findChanges($this->original);
 		
-		$this->update = !empty($override) ? $override : $_SERVER['REQUEST_TIME'];
+		$this->update = !empty($override) ? $override : time();
 		
 		$keys[] = '`update`';
 		
@@ -418,7 +418,7 @@ abstract class StoredObject {
 			return $this->id;
 		}
 		
-		$this->update = $_SERVER['REQUEST_TIME'] - static::TIMESTAMP_WASTE_DISPOSAL;
+		$this->update = time() - static::TIMESTAMP_WASTE_DISPOSAL;
 		
 		$this->database->query(
 			sprintf(static::SQL_INSERT, static::TABLE_NAME, $this->update)
