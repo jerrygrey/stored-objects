@@ -1046,6 +1046,83 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testCountsNothingAfterDelete (  ): void {
+		
+		$objects = $this->objects();
+		$objects->delete();
+		
+		self::assertCount(0, $objects);
+		
+	}
+	
+	public function testSecondLoopFindsSavedChanges (  ): void {
+		
+		$objects = $this->objects()->order('ai');
+		
+		foreach ($objects as $object) {
+			
+			$object->number = 9;
+			$object->store();
+			
+		}
+		
+		self::assertSame([9, 9, 9], $this->numbers($objects));
+		
+	}
+	
+	public function testSecondLoopStoresValueChangedBack (  ): void {
+		
+		$objects = $this->objects()->where('id', 'a');
+		
+		foreach ($objects as $object) {
+			
+			$object->number = 9;
+			$object->store();
+			
+		}
+		
+		foreach ($objects as $object) {
+			
+			$object->number = 1;
+			$object->store();
+			
+		}
+		
+		self::assertSame(1, $this->row('a')['number']);
+		
+	}
+	
+	public function testFirstAfterLoopFindsSavedChange (  ): void {
+		
+		$objects = $this->objects()->where('id', 'a');
+		
+		foreach ($objects as $object) {
+			
+			$object->number = 9;
+			$object->store();
+			
+		}
+		
+		self::assertSame(9, $objects->first()->number);
+		
+	}
+	
+	public function testLastAfterLoopFindsRemainingObject (  ): void {
+		
+		$objects = $this->objects()->order('number');
+		
+		foreach ($objects as $object) {
+			
+			if ($object->number === 3) {
+				$object->delete();
+			}
+			
+		}
+		
+		self::assertSame(2, $objects->last()->number);
+		
+	}
+	
 	public function testDeletesMatchingObjects (  ): void {
 		
 		$this->objects()->where('number', '>', 1)->delete();
