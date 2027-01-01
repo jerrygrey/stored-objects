@@ -170,6 +170,51 @@ final class DatabaseTest extends TestCase {
 		
 	}
 	
+	public function testCountRespectsWhereAddedAfterwards (  ): void {
+		
+		$objects = $this->objects();
+		$objects->count();
+		
+		self::assertSame(1, $objects->where('number', 1)->count());
+		
+	}
+	
+	public function testCountRespectsAndAddedAfterwards (  ): void {
+		
+		$objects = $this->objects()->where('number', '>', 1);
+		$objects->count();
+		
+		self::assertSame(1, $objects->and('number', 3)->count());
+		
+	}
+	
+	public function testCountRespectsOrAddedAfterwards (  ): void {
+		
+		$objects = $this->objects()->where('number', 1);
+		$objects->count();
+		
+		self::assertSame(2, $objects->or('number', 2)->count());
+		
+	}
+	
+	public function testCountRespectsXorAddedAfterwards (  ): void {
+		
+		$objects = $this->objects()->where('number', '>', 1);
+		$objects->count();
+		
+		self::assertSame(1, $objects->xor('number', 2)->count());
+		
+	}
+	
+	public function testCountRespectsGroupAddedAfterwards (  ): void {
+		
+		$objects = $this->objects();
+		$objects->count();
+		
+		self::assertSame(1, $objects->group('update')->count());
+		
+	}
+	
 	public function testCountsGroups (  ): void {
 		
 		$this->database->query("update `test_objects` set `string` = 'one' where `id` = 'b'");
