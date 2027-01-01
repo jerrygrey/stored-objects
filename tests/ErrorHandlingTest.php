@@ -82,9 +82,7 @@ final class ErrorHandlingTest extends TestCase {
 	
 	public function testUnknownHostIsHidden (  ): void {
 		
-		ini_set('mysqli.default_host', 'secret-host.invalid');
-		
-		$this->assertHidden('secret-host', $this->failToConnect());
+		$this->assertHidden('secret-host', $this->failToConnect('secret-host.invalid'));
 		
 	}
 	
@@ -157,8 +155,9 @@ final class ErrorHandlingTest extends TestCase {
 		
 	}
 	
-	private function failToConnect (  ): RuntimeException {
+	private function failToConnect ( string $host = 'localhost' ): RuntimeException {
 		
+		ini_set('mysqli.default_host', $host);
 		ini_set('mysqli.default_socket', '/nonexistent/mysqld.sock');
 		ini_set('mysqli.default_user', 'secret_user');
 		ini_set('mysqli.default_pw', 'secret_password');
