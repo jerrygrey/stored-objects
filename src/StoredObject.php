@@ -256,7 +256,7 @@ abstract class StoredObject {
 			[ $column ] = $this->convertToColumn((string)$name, $value);
 			
 			if (array_key_exists($column, $this->original)) {
-				$old[$name] = is_bool($value) ? (int)$value : $value;
+				$old[$name] = $value;
 			}
 			
 		}

@@ -57,6 +57,10 @@ class DatabaseConnection extends PDO {
 			
 			foreach ($data as $index => $value) {
 				
+				if ($value === false) {
+					$value = '0';
+				}
+				
 				$stmt->bindValue($index + 1, $value, is_int($value) ? PDO::PARAM_INT : PDO::PARAM_STR);
 				
 			}
